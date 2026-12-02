@@ -7,6 +7,7 @@ import {
   Github,
   ImagePlus,
   LockKeyhole,
+  LoaderCircle,
   Palette,
   Share2,
   Sparkles,
@@ -224,8 +225,6 @@ function CardPreview({
   footerText,
   tilted,
   glitterIntensity,
-  photoCanvasRef,
-  renderPhotoAsCanvas,
   onPhotoPointerDown,
   onPhotoPointerMove,
   onPhotoPointerUp,
@@ -246,8 +245,6 @@ function CardPreview({
   footerText: string;
   tilted: boolean;
   glitterIntensity: number;
-  photoCanvasRef?: React.RefObject<HTMLCanvasElement | null>;
-  renderPhotoAsCanvas?: boolean;
   onPhotoPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
   onPhotoPointerMove: (event: PointerEvent<HTMLDivElement>) => void;
   onPhotoPointerUp: (event: PointerEvent<HTMLDivElement>) => void;
@@ -273,11 +270,7 @@ function CardPreview({
         <GlitterDust />
         <div className="sidebar-seam" />
         <div className="portrait-frame" style={photoStyle} onPointerDown={onPhotoPointerDown} onPointerMove={onPhotoPointerMove} onPointerUp={onPhotoPointerUp} onPointerLeave={onPhotoPointerLeave}>
-          {photoUrl
-            ? renderPhotoAsCanvas
-              ? <canvas ref={photoCanvasRef} width={1200} height={1200} aria-hidden="true" />
-              : <img src={photoUrl} alt="Uploaded artist photo" draggable={false} />
-            : <DefaultPortrait />}
+          {photoUrl ? <img src={photoUrl} alt="Uploaded artist photo" draggable={false} /> : <DefaultPortrait />}
         </div>
         <div className="ribbon-content">
           <div className="ribbon-brand">
@@ -316,11 +309,11 @@ function CardPreview({
 export default function Home() {
   const storyRef = useRef<HTMLDivElement>(null);
   const exportStoryRef = useRef<HTMLDivElement>(null);
-  const exportPhotoCanvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragStart = useRef<{ x: number; y: number; photoX: number; photoY: number } | null>(null);
   const objectUrl = useRef<string | null>(null);
+  const photoLoadId = useRef(0);
   const [scale, setScale] = useState(0.34);
   const [theme, setTheme] = useState<Theme>("aurora");
   const [photo, setPhoto] = useState<PhotoState>({ src: null, exportSrc: null, name: null });
@@ -337,6 +330,7 @@ export default function Home() {
   const [tilt, setTilt] = useState(true);
   const [glitterIntensity, setGlitterIntensity] = useState(48);
   const [isDragging, setIsDragging] = useState(false);
+  const [isPhotoLoading, setIsPhotoLoading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const [toast, setToast] = useState("");
@@ -370,17 +364,22 @@ export default function Home() {
   const loadPhoto = useCallback(async (file?: File) => {
     setPhotoError("");
     if (!file) return;
+    const loadId = ++photoLoadId.current;
     const extension = file.name.split(".").pop()?.toLowerCase();
     const isHeic = file.type === "image/heic" || file.type === "image/heif" || extension === "heic" || extension === "heif";
     if (!file.type.startsWith("image/") && !isHeic) {
       setPhotoError("Choose a JPG, PNG, WebP or HEIC image.");
+      setIsPhotoLoading(false);
       return;
     }
     if (file.size > 25 * 1024 * 1024) {
       setPhotoError("That image is over 25 MB. Choose a smaller file.");
+      setIsPhotoLoading(false);
       return;
     }
 
+    setIsPhotoLoading(true);
+    let source: string | null = null;
     try {
       let imageFile = file;
       if (isHeic) {
@@ -390,40 +389,40 @@ export default function Home() {
           ? new File([converted[0]], file.name.replace(/\.(heic|heif)$/i, ".jpg"), { type: "image/jpeg" })
           : new File([converted], file.name.replace(/\.(heic|heif)$/i, ".jpg"), { type: "image/jpeg" });
       }
-      const source = URL.createObjectURL(imageFile);
+      const photoUrl = URL.createObjectURL(imageFile);
+      source = photoUrl;
       const probe = new Image();
-      probe.onload = () => {
-        try {
-          const maxDimension = 1200;
-          const scale = Math.min(1, maxDimension / Math.max(probe.naturalWidth, probe.naturalHeight));
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, Math.round(probe.naturalWidth * scale));
-          canvas.height = Math.max(1, Math.round(probe.naturalHeight * scale));
-          const context = canvas.getContext("2d");
-          if (!context) throw new Error("Canvas rendering is unavailable.");
-          context.fillStyle = "#1c1c22";
-          context.fillRect(0, 0, canvas.width, canvas.height);
-          context.drawImage(probe, 0, 0, canvas.width, canvas.height);
-          const exportSrc = canvas.toDataURL("image/jpeg", 0.9);
-          if (!exportSrc.startsWith("data:image/jpeg")) throw new Error("The photo could not be encoded for export.");
-          if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-          objectUrl.current = source;
-          setPhoto({ src: source, exportSrc, name: file.name });
-          setPosition({ x: 0, y: 0 });
-        } catch (error) {
-          URL.revokeObjectURL(source);
-          console.error("Could not prepare the photo for export.", error);
-          setPhotoError("This image could not be prepared for export. Try another image.");
-        }
-      };
-      probe.onerror = () => {
-        URL.revokeObjectURL(source);
-        setPhotoError("This image could not be opened. Try another file.");
-      };
-      probe.src = source;
+      await new Promise<void>((resolve, reject) => {
+        probe.onload = () => resolve();
+        probe.onerror = () => reject(new Error("This image could not be opened."));
+        probe.src = photoUrl;
+      });
+      if (loadId !== photoLoadId.current) return;
+
+      const maxDimension = 1200;
+      const scale = Math.min(1, maxDimension / Math.max(probe.naturalWidth, probe.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(probe.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(probe.naturalHeight * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Canvas rendering is unavailable.");
+      context.fillStyle = "#1c1c22";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(probe, 0, 0, canvas.width, canvas.height);
+      const exportSrc = canvas.toDataURL("image/jpeg", 0.9);
+      if (!exportSrc.startsWith("data:image/jpeg")) throw new Error("The photo could not be encoded for export.");
+      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+      objectUrl.current = photoUrl;
+      source = null;
+      setPhoto({ src: photoUrl, exportSrc, name: file.name });
+      setPosition({ x: 0, y: 0 });
     } catch (error) {
-      console.error("Could not decode the selected photo.", error);
-      setPhotoError(isHeic ? "This HEIC image could not be converted on this device." : "This image could not be opened. Try another file.");
+      if (loadId !== photoLoadId.current) return;
+      console.error("Could not prepare the selected photo.", error);
+      setPhotoError(isHeic ? "This HEIC image could not be converted on this device." : "This image could not be prepared. Try another file.");
+    } finally {
+      if (source) URL.revokeObjectURL(source);
+      if (loadId === photoLoadId.current) setIsPhotoLoading(false);
     }
   }, []);
 
@@ -497,24 +496,16 @@ export default function Home() {
   const makePng = useCallback(async () => {
     if (!exportStoryRef.current) throw new Error("The story export is not ready.");
     if ("fonts" in document) await document.fonts.ready;
-    const photoDataUrl = photo.exportSrc;
-    if (photoDataUrl) {
-      const canvas = exportPhotoCanvasRef.current;
-      if (!canvas) throw new Error("The photo canvas is not ready for export.");
-      const image = new Image();
-      await new Promise<void>((resolve, reject) => {
-        image.onload = () => resolve();
-        image.onerror = () => reject(new Error("The uploaded photo could not be decoded for export."));
-        image.src = photoDataUrl;
-      });
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Canvas rendering is unavailable.");
-      context.drawImage(image, 0, 0);
-    }
+    await Promise.all(
+      Array.from(exportStoryRef.current.querySelectorAll("img")).map(async (image) => {
+        await image.decode();
+        if (!image.naturalWidth || !image.naturalHeight) {
+          throw new Error("An image in the story could not be decoded for export.");
+        }
+      }),
+    );
     const options = {
-      // Cache-busting appends a query string that invalidates uploaded blob: photo URLs.
+      // Keep the embedded photo data URL intact for the export renderer.
       cacheBust: false,
       pixelRatio: 1,
       width: 1080,
@@ -536,7 +527,7 @@ export default function Home() {
     }
     if (!blob || blob.size === 0) throw new Error("The story image could not be rendered.");
     return blob;
-  }, [photo.exportSrc]);
+  }, []);
 
   const downloadBlob = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);
@@ -610,6 +601,7 @@ export default function Home() {
                   className={`upload-target ${isDragging ? "dragging" : ""}`}
                   role="button"
                   tabIndex={0}
+                  aria-busy={isPhotoLoading}
                   onDragOver={(event) => { event.preventDefault(); setIsDragging(true); }}
                   onDragLeave={() => setIsDragging(false)}
                   onDrop={handleDrop}
@@ -620,9 +612,9 @@ export default function Home() {
                     }
                   }}
                 >
-                  <span className="upload-icon"><ImagePlus size={17} /></span>
+                  <span className="upload-icon">{isPhotoLoading ? <LoaderCircle className="upload-spinner" size={17} /> : <ImagePlus size={17} />}</span>
                   <span className="upload-copy">
-                    <strong>{photo.name || "Drop a photo or browse"}</strong>
+                    <strong>{isPhotoLoading ? "Preparing photo…" : photo.name || "Drop a photo or browse"}</strong>
                     <span>JPG, PNG, WebP or HEIC · up to 25 MB</span>
                   </span>
                   <Upload size={15} className="upload-action-icon" />
@@ -668,11 +660,11 @@ export default function Home() {
               </div>
             </div>
             <div className="download-dock">
-              <button className="download-button" type="button" onClick={downloadPng} disabled={isExporting}>
+              <button className="download-button" type="button" onClick={downloadPng} disabled={isExporting || isPhotoLoading}>
                 {isExporting ? <Sparkles size={15} /> : <Download size={15} />}
                 {isExporting ? "Exporting…" : "Download PNG"}
               </button>
-              <button className="share-button" type="button" aria-label="Share your story" onClick={sharePng} disabled={isExporting}><Share2 size={16} /></button>
+              <button className="share-button" type="button" aria-label="Share your story" onClick={sharePng} disabled={isExporting || isPhotoLoading}><Share2 size={16} /></button>
             </div>
             <div className="privacy-note"><LockKeyhole size={11} /> Photo stays on device</div>
           </section>
@@ -703,8 +695,6 @@ export default function Home() {
           storyRef={exportStoryRef}
           {...exportCardProps}
           {...photoPointerProps}
-          photoCanvasRef={exportPhotoCanvasRef}
-          renderPhotoAsCanvas
         />
       </div>
       {toast && <div className="toast" role="status">{toast.includes("could not") ? <CircleAlert size={14} /> : <Check size={14} />}{toast}</div>}
