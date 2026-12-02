@@ -286,11 +286,11 @@ function CardPreview({
         <div className="stats-row">
           <div>
             <div className="stat-label">TOP FAN %</div>
-            <div className="stat-value">{topFanPercent || "0.001%"}</div>
+            <div className="stat-value">{topFanPercent || "0%"}</div>
           </div>
           <div>
             <div className="stat-label">GLOBAL FAN #</div>
-            <div className="stat-value">{globalFanNumber || "2"}</div>
+            <div className="stat-value">{globalFanNumber || "0"}</div>
             {isTied && <span className="tied-badge">TIED</span>}
           </div>
         </div>
@@ -314,9 +314,9 @@ export default function Home() {
   const [theme, setTheme] = useState<Theme>("aurora");
   const [photo, setPhoto] = useState<PhotoState>({ src: null, name: null });
   const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [name, setName] = useState("Cruel Santino");
-  const [topFan, setTopFan] = useState("0.001%");
-  const [globalRank, setGlobalRank] = useState("2");
+  const [name, setName] = useState("NAME");
+  const [topFan, setTopFan] = useState("0%");
+  const [globalRank, setGlobalRank] = useState("0");
   const [tied, setTied] = useState(false);
   const [branded, setBranded] = useState(true);
   const [heading, setHeading] = useState("My Top Artist");

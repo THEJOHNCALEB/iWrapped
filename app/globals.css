@@ -484,14 +484,14 @@ input:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: var(--chroma-blue);
+  color: #b4aee8;
 }
 
 .footer-mark {
   width: 68px;
   height: 68px;
   flex: none;
-  color: var(--chroma-blue);
+  color: #b4aee8;
 }
 
 .footer-url {
@@ -1410,7 +1410,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .section-title svg {
-  color: var(--chroma-blue);
+  color: var(--chroma-lime);
 }
 
 .field-label {
@@ -1474,7 +1474,7 @@ input[type="range"]::-moz-range-thumb {
 
 .upload-action-icon {
   flex: none;
-  color: var(--chroma-blue);
+  color: var(--chroma-lime);
 }
 
 .upload-tip {
@@ -1628,7 +1628,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .privacy-note svg {
-  color: var(--chroma-blue);
+  color: var(--chroma-lime);
 }
 
 .site-credit {
@@ -1653,7 +1653,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .toast svg {
-  color: var(--chroma-blue);
+  color: var(--chroma-lime);
 }
 
 @media (max-width: 940px) {
@@ -1861,13 +1861,13 @@ input[type="range"]::-moz-range-thumb {
   }
 
   .branding-section .inline-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 
   .stats-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 }
 
@@ -1889,6 +1889,6 @@ input[type="range"]::-moz-range-thumb {
   }
 
   .branding-section .inline-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 }
