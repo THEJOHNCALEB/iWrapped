@@ -135,7 +135,6 @@ function RangeControl({
           style={{ "--range-fill": `${fill}%` } as CSSProperties}
           onChange={(event) => onChange(Number(event.target.value))}
         />
-        <span className="range-value">{display}</span>
       </div>
     </div>
   );
@@ -173,12 +172,10 @@ function TextField({
 
 function Toggle({
   label,
-  description,
   checked,
   onChange,
 }: {
   label: string;
-  description?: string;
   checked: boolean;
   onChange: () => void;
 }) {
@@ -186,7 +183,6 @@ function Toggle({
     <div className="toggle-row">
       <div className="toggle-copy">
         <strong>{label}</strong>
-        {description && <span>{description}</span>}
       </div>
       <button className="switch" type="button" role="switch" aria-checked={checked} aria-label={label} onClick={onChange} />
     </div>
@@ -504,7 +500,7 @@ export default function Home() {
       const response = await fetch(dataUrl);
       const file = new File([await response.blob()], "2026-wrapped-card.png", { type: "image/png" });
       if (navigator.canShare?.({ files: [file] }) && navigator.share) {
-        await navigator.share({ files: [file], title: "My iWrapped story", text: "My top artist in 2026." });
+        await navigator.share({ files: [file], title: "My iWrap story" });
       } else {
         const link = document.createElement("a");
         link.download = file.name;
@@ -525,27 +521,12 @@ export default function Home() {
     <div className="studio-shell">
       <div className="hero-watermark chroma-display" aria-hidden="true">26</div>
       <header className="topbar">
-        <div className="brand-lockup">
-          <span className="brand-glyph"><Sparkles size={16} strokeWidth={1.7} /></span>
-          <span className="brand-word chroma-display">iWrapped</span>
-        </div>
-        <span className="header-edition">2026 Wrapped</span>
+        <span className="brand-word chroma-display">iWrap</span>
       </header>
 
       <main className="main-layout">
         <div className="editor-column">
-          <div className="page-intro">
-            <p className="page-kicker">2026 Wrapped · Top artist</p>
-            <h1 className="chroma-display">Your year in music.</h1>
-            <p>Make a shareable story card with your artist, photo and stats.</p>
-          </div>
           <section className="editor-panel" aria-label="Customize your story">
-            <div className="editor-header">
-              <div className="editor-heading-row">
-                <h2>Edit your card</h2>
-                <span>Changes appear instantly</span>
-              </div>
-            </div>
             <div className="editor-body">
               <div className="control-section photo-section">
                 <h3 className="section-title"><ImagePlus size={14} /> Photo</h3>
@@ -572,42 +553,32 @@ export default function Home() {
                   <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden onChange={handleFileChange} />
                 </label>
                 {photoError && <p className="upload-error" role="alert">{photoError}</p>}
-                <p className="upload-tip">Drag the portrait in the preview to reposition it.</p>
+                <p className="upload-tip">Drag photo in preview to reposition.</p>
               </div>
 
               <div className="control-section details-section">
-                <h3 className="section-title"><UserRound size={14} /> Your details</h3>
+                <h3 className="section-title"><UserRound size={14} /> Details</h3>
                 <TextField label="Artist / person name" value={name} onChange={setName} placeholder="NAME" maxLength={24} />
                 <div className="inline-fields field stats-fields">
-                  <div>
-                    <TextField label="Top fan %" value={topFan} onChange={setTopFan} placeholder="0.1%" maxLength={12} />
-                    <div className="chip-row">
-                      {["0.001%", "0.1%", "0.5%", "1%", "3%"].map((item) => <button key={item} type="button" className={`chip ${topFan === item ? "selected" : ""}`} onClick={() => setTopFan(item)}>{item}</button>)}
-                    </div>
-                  </div>
-                  <div>
-                    <TextField label="Global fan #" value={globalRank} onChange={setGlobalRank} placeholder="1,000" maxLength={14} />
-                    <div className="chip-row">
-                      {["1", "12", "1,000", "598,884"].map((item) => <button key={item} type="button" className={`chip ${globalRank === item ? "selected" : ""}`} onClick={() => setGlobalRank(item)}>{item}</button>)}
-                    </div>
-                  </div>
+                  <TextField label="Top fan %" value={topFan} onChange={setTopFan} placeholder="0.1%" maxLength={12} />
+                  <TextField label="Global fan #" value={globalRank} onChange={setGlobalRank} placeholder="1,000" maxLength={14} />
                 </div>
-                <Toggle label="Show tied badge" description="Add a pill below your global rank." checked={tied} onChange={() => setTied((current) => !current)} />
+                <Toggle label="Tied badge" checked={tied} onChange={() => setTied((current) => !current)} />
               </div>
 
               <div className="control-section style-section">
-                <h3 className="section-title"><Palette size={14} /> Card style</h3>
+                <h3 className="section-title"><Palette size={14} /> Style</h3>
                 <div className="preset-grid">
-                  <button type="button" aria-pressed={theme === "aurora"} className={`preset-button ${theme === "aurora" ? "active" : ""}`} onClick={() => setTheme("aurora")}><span>Aurora</span><small>Pastel light and color</small></button>
-                  <button type="button" aria-pressed={theme === "obsidian"} className={`preset-button obsidian-preset ${theme === "obsidian" ? "active" : ""}`} onClick={() => setTheme("obsidian")}><span>Obsidian</span><small>Dark ink with gold and green</small></button>
+                  <button type="button" aria-pressed={theme === "aurora"} className={`preset-button ${theme === "aurora" ? "active" : ""}`} onClick={() => setTheme("aurora")}><span>Aurora</span></button>
+                  <button type="button" aria-pressed={theme === "obsidian"} className={`preset-button obsidian-preset ${theme === "obsidian" ? "active" : ""}`} onClick={() => setTheme("obsidian")}><span>Obsidian</span></button>
                 </div>
-                <div className="style-toggle"><Toggle label="Tilted card" description="Set the card at a slight angle." checked={tilt} onChange={() => setTilt((current) => !current)} /></div>
+                <div className="style-toggle"><Toggle label="Tilt" checked={tilt} onChange={() => setTilt((current) => !current)} /></div>
                 <RangeControl label="Glitter dust" min={0} max={100} value={glitterIntensity} display={`${glitterIntensity}%`} onChange={setGlitterIntensity} />
               </div>
 
               <div className="control-section branding-section">
-                <h3 className="section-title"><Sparkles size={14} /> Branding & labels</h3>
-                <Toggle label="Spotify branding" description="Use the Spotify mark and Wrapped footer." checked={branded} onChange={() => setBranded((current) => {
+                <h3 className="section-title"><Sparkles size={14} /> Brand</h3>
+                <Toggle label="Spotify branding" checked={branded} onChange={() => setBranded((current) => {
                   const next = !current;
                   if (!footerUrl || footerUrl === "SPOTIFY.COM/WRAPPED" || footerUrl === "WRAP.THEJOHNCALEB.COM") setFooterUrl(next ? "SPOTIFY.COM/WRAPPED" : "WRAP.THEJOHNCALEB.COM");
                   return next;
@@ -623,22 +594,15 @@ export default function Home() {
             <div className="download-dock">
               <button className="download-button" type="button" onClick={downloadPng} disabled={isExporting}>
                 {isExporting ? <Sparkles size={15} /> : <Download size={15} />}
-                {isExporting ? "Preparing your story…" : "Download PNG"}
+                {isExporting ? "Exporting…" : "Download PNG"}
               </button>
               <button className="share-button" type="button" aria-label="Share your story" onClick={sharePng} disabled={isExporting}><Share2 size={16} /></button>
             </div>
-            <div className="privacy-note"><LockKeyhole size={11} /> Your photo stays on this device</div>
+            <div className="privacy-note"><LockKeyhole size={11} /> Photo stays on device</div>
           </section>
         </div>
 
-        <section className="preview-column" aria-label="Live story preview">
-          <div className="preview-heading">
-            <div>
-              <h2>Your story card</h2>
-              <p>Updates as you edit.</p>
-            </div>
-            <span className="live-indicator">Live</span>
-          </div>
+        <section className="preview-column" aria-label="Story preview">
           <div className="preview-frame" ref={frameRef}>
             <div
               className="preview-scale-shell"
@@ -650,11 +614,11 @@ export default function Home() {
         </section>
       </main>
       <footer className="site-credit">
-        <span>Made by <a href="https://wrap.thejohncaleb.com" target="_blank" rel="noreferrer">John Caleb</a></span>
+        <span><a href="https://wrap.thejohncaleb.com" target="_blank" rel="noreferrer">John Caleb</a></span>
         <span aria-hidden="true">·</span>
         <span><a href="https://wrap.thejohncaleb.com" target="_blank" rel="noreferrer">wrap.thejohncaleb.com</a></span>
         <span aria-hidden="true">·</span>
-        <span>Palette inspired by <a href="https://github.com/arewageek/git-recap" target="_blank" rel="noreferrer">Chroma from Git Recap</a></span>
+        <span><a href="https://github.com/arewageek/git-recap" target="_blank" rel="noreferrer">Git Recap Chroma</a> palette</span>
       </footer>
       <div className="export-mirror" aria-hidden="true">
         <CardPreview storyRef={exportStoryRef} {...cardProps} {...photoPointerProps} />
