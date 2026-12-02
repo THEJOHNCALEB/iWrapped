@@ -224,6 +224,8 @@ function CardPreview({
   footerText,
   tilted,
   glitterIntensity,
+  photoCanvasRef,
+  renderPhotoAsCanvas,
   onPhotoPointerDown,
   onPhotoPointerMove,
   onPhotoPointerUp,
@@ -244,6 +246,8 @@ function CardPreview({
   footerText: string;
   tilted: boolean;
   glitterIntensity: number;
+  photoCanvasRef?: React.RefObject<HTMLCanvasElement | null>;
+  renderPhotoAsCanvas?: boolean;
   onPhotoPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
   onPhotoPointerMove: (event: PointerEvent<HTMLDivElement>) => void;
   onPhotoPointerUp: (event: PointerEvent<HTMLDivElement>) => void;
@@ -269,7 +273,11 @@ function CardPreview({
         <GlitterDust />
         <div className="sidebar-seam" />
         <div className="portrait-frame" style={photoStyle} onPointerDown={onPhotoPointerDown} onPointerMove={onPhotoPointerMove} onPointerUp={onPhotoPointerUp} onPointerLeave={onPhotoPointerLeave}>
-          {photoUrl ? <img src={photoUrl} alt="Uploaded artist photo" draggable={false} /> : <DefaultPortrait />}
+          {photoUrl
+            ? renderPhotoAsCanvas
+              ? <canvas ref={photoCanvasRef} width={1200} height={1200} aria-hidden="true" />
+              : <img src={photoUrl} alt="Uploaded artist photo" draggable={false} />
+            : <DefaultPortrait />}
         </div>
         <div className="ribbon-content">
           <div className="ribbon-brand">
@@ -308,6 +316,7 @@ function CardPreview({
 export default function Home() {
   const storyRef = useRef<HTMLDivElement>(null);
   const exportStoryRef = useRef<HTMLDivElement>(null);
+  const exportPhotoCanvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragStart = useRef<{ x: number; y: number; photoX: number; photoY: number } | null>(null);
@@ -488,19 +497,22 @@ export default function Home() {
   const makePng = useCallback(async () => {
     if (!exportStoryRef.current) throw new Error("The story export is not ready.");
     if ("fonts" in document) await document.fonts.ready;
-    await Promise.all(
-      Array.from(exportStoryRef.current.querySelectorAll("img")).map((image) => {
-        if (image.complete) {
-          return image.naturalWidth > 0
-            ? Promise.resolve()
-            : Promise.reject(new Error("The uploaded photo could not be loaded for export."));
-        }
-        return new Promise<void>((resolve, reject) => {
-          image.addEventListener("load", () => resolve(), { once: true });
-          image.addEventListener("error", () => reject(new Error("The uploaded photo could not be loaded for export.")), { once: true });
-        });
-      }),
-    );
+    const photoDataUrl = photo.exportSrc;
+    if (photoDataUrl) {
+      const canvas = exportPhotoCanvasRef.current;
+      if (!canvas) throw new Error("The photo canvas is not ready for export.");
+      const image = new Image();
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error("The uploaded photo could not be decoded for export."));
+        image.src = photoDataUrl;
+      });
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Canvas rendering is unavailable.");
+      context.drawImage(image, 0, 0);
+    }
     const options = {
       // Cache-busting appends a query string that invalidates uploaded blob: photo URLs.
       cacheBust: false,
@@ -524,7 +536,7 @@ export default function Home() {
     }
     if (!blob || blob.size === 0) throw new Error("The story image could not be rendered.");
     return blob;
-  }, []);
+  }, [photo.exportSrc]);
 
   const downloadBlob = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);
@@ -687,7 +699,13 @@ export default function Home() {
         <span><a className="github-star-link" href="https://github.com/THEJOHNCALEB/iWrapped" target="_blank" rel="noreferrer"><Github size={12} /> Star on GitHub</a></span>
       </footer>
       <div className="export-mirror" aria-hidden="true">
-        <CardPreview storyRef={exportStoryRef} {...exportCardProps} {...photoPointerProps} />
+        <CardPreview
+          storyRef={exportStoryRef}
+          {...exportCardProps}
+          {...photoPointerProps}
+          photoCanvasRef={exportPhotoCanvasRef}
+          renderPhotoAsCanvas
+        />
       </div>
       {toast && <div className="toast" role="status">{toast.includes("could not") ? <CircleAlert size={14} /> : <Check size={14} />}{toast}</div>}
     </div>

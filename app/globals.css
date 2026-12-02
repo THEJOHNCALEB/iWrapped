@@ -391,7 +391,8 @@ input:focus-visible,
   cursor: grabbing;
 }
 
-.portrait-frame img {
+.portrait-frame img,
+.portrait-frame canvas {
   display: block;
   width: 100%;
   height: 100%;
