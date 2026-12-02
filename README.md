@@ -52,7 +52,7 @@ The project uses Next.js static export. Run `npm run build` and publish the gene
 - The interface palette and visual direction are inspired by [Git Recap's Chroma landing page](https://github.com/arewageek/git-recap).
 - Icons by [Lucide](https://lucide.dev/), licensed under the ISC License.
 - [Anton](https://fonts.google.com/specimen/Anton), [Archivo](https://fonts.google.com/specimen/Archivo), [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono), and [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) are served by Google Fonts.
-- HEIC conversion uses [`heic2any`](https://github.com/alexcorvi/heic2any) (MIT); PNG rendering uses [`html2canvas`](https://github.com/niklasvh/html2canvas) (MIT).
+- HEIC conversion uses [`heic2any`](https://github.com/alexcorvi/heic2any) (MIT); PNG rendering uses [`html-to-image`](https://github.com/bubkoo/html-to-image) (MIT).
 
 ## Disclaimer
 

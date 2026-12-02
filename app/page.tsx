@@ -14,7 +14,7 @@ import {
   Upload,
   UserRound,
 } from "lucide-react";
-import html2canvas from "html2canvas";
+import { toBlob, toPng } from "html-to-image";
 import { ChangeEvent, CSSProperties, DragEvent, PointerEvent, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 type Theme = "aurora" | "obsidian";
@@ -305,6 +305,77 @@ function CardPreview({
   );
 }
 
+async function compositeUploadedPhoto(blob: Blob, story: HTMLDivElement): Promise<Blob> {
+  const frame = story.querySelector<HTMLElement>(".portrait-frame");
+  const image = frame?.querySelector("img");
+  if (!frame || !image) return blob;
+
+  const outputImage = new Image();
+  const outputUrl = URL.createObjectURL(blob);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      outputImage.onload = () => resolve();
+      outputImage.onerror = () => reject(new Error("The rendered story could not be decoded."));
+      outputImage.src = outputUrl;
+    });
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas rendering is unavailable.");
+    context.drawImage(outputImage, 0, 0);
+
+    const storyBounds = story.getBoundingClientRect();
+    const frameBounds = frame.getBoundingClientRect();
+    const scale = storyBounds.width / story.offsetWidth;
+    const imageSize = image.clientWidth;
+    if (!scale || !imageSize || !image.naturalWidth || !image.naturalHeight) {
+      throw new Error("The uploaded photo could not be positioned in the export.");
+    }
+
+    const centerX = (frameBounds.left + frameBounds.width / 2 - storyBounds.left) / scale;
+    const centerY = (frameBounds.top + frameBounds.height / 2 - storyBounds.top) / scale;
+    const sourceSize = Math.min(image.naturalWidth, image.naturalHeight);
+    const sourceX = (image.naturalWidth - sourceSize) / 2;
+    const sourceY = (image.naturalHeight - sourceSize) / 2;
+    const frameStyle = getComputedStyle(frame);
+    const card = frame.closest<HTMLElement>(".collector-card");
+    const cardRotation = Number.parseFloat(card ? getComputedStyle(card).getPropertyValue("--card-tilt") : "0") || 0;
+    const offsetX = (Number.parseFloat(frameStyle.getPropertyValue("--portrait-x")) / 100) * imageSize || 0;
+    const offsetY = (Number.parseFloat(frameStyle.getPropertyValue("--portrait-y")) / 100) * imageSize || 0;
+
+    context.save();
+    context.translate(centerX, centerY);
+    context.rotate((cardRotation * Math.PI) / 180);
+    context.beginPath();
+    context.arc(0, 0, frame.clientWidth / 2, 0, Math.PI * 2);
+    context.clip();
+    context.translate(offsetX, offsetY);
+    context.filter = getComputedStyle(image).filter;
+    context.drawImage(
+      image,
+      sourceX,
+      sourceY,
+      sourceSize,
+      sourceSize,
+      -imageSize / 2,
+      -imageSize / 2,
+      imageSize,
+      imageSize,
+    );
+    context.restore();
+
+    const compositedBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!compositedBlob || compositedBlob.size === 0) {
+      throw new Error("The uploaded photo could not be added to the exported image.");
+    }
+    return compositedBlob;
+  } finally {
+    URL.revokeObjectURL(outputUrl);
+  }
+}
+
 export default function Home() {
   const storyRef = useRef<HTMLDivElement>(null);
   const exportStoryRef = useRef<HTMLDivElement>(null);
@@ -499,29 +570,28 @@ export default function Home() {
         }
       }),
     );
-    const canvas = await html2canvas(exportStoryRef.current, {
-      allowTaint: false,
-      backgroundColor: "#0C0C10",
-      height: 1920,
-      logging: false,
-      onclone: (clonedDocument) => {
-        const exportMirror = clonedDocument.querySelector<HTMLElement>(".export-mirror");
-        if (!exportMirror) throw new Error("The cloned story export is not ready.");
-        exportMirror.style.position = "fixed";
-        exportMirror.style.left = "0";
-        exportMirror.style.top = "0";
-        exportMirror.style.opacity = "1";
-        exportMirror.style.visibility = "visible";
-      },
-      scale: 1,
-      useCORS: true,
+    const options = {
+      cacheBust: false,
+      pixelRatio: 1,
       width: 1080,
-      x: 0,
-      y: 0,
-    });
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      height: 1920,
+      backgroundColor: "#0C0C10",
+      skipAutoScale: true,
+    };
+    let blob: Blob | null = null;
+    try {
+      blob = await toBlob(exportStoryRef.current, options);
+    } catch (error) {
+      console.warn("PNG Blob export failed; retrying through a PNG data URL.", error);
+    }
+    if (!blob || blob.size === 0) {
+      const dataUrl = await toPng(exportStoryRef.current, options);
+      const response = await fetch(dataUrl);
+      if (!response.ok) throw new Error(`Could not read the rendered PNG (${response.status}).`);
+      blob = await response.blob();
+    }
     if (!blob || blob.size === 0) throw new Error("The story image could not be rendered.");
-    return blob;
+    return compositeUploadedPhoto(blob, exportStoryRef.current);
   }, []);
 
   const downloadBlob = (blob: Blob, filename: string) => {

@@ -204,11 +204,12 @@ input:focus-visible,
   top: 145px;
   left: 0;
   width: 100%;
-  color: #9b8df2;
-  font-family: "Plus Jakarta Sans", var(--font-sans), sans-serif;
-  font-size: 48px;
-  font-weight: 800;
-  letter-spacing: 0.01em;
+  color: #6978f4;
+  font-family: "Anton", Impact, sans-serif;
+  font-size: 58px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 24px rgba(91, 112, 255, 0.22);
   text-align: center;
 }
 
