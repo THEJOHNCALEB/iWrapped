@@ -159,6 +159,16 @@ input:focus-visible,
   transform-origin: center center;
 }
 
+.export-mirror {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  width: 1080px;
+  height: 1920px;
+  opacity: 1;
+  pointer-events: none;
+}
+
 .story-canvas {
   position: absolute;
   top: 0;

@@ -269,7 +269,7 @@ function CardPreview({
         <GlitterDust />
         <div className="sidebar-seam" />
         <div className="portrait-frame" style={photoStyle} onPointerDown={onPhotoPointerDown} onPointerMove={onPhotoPointerMove} onPointerUp={onPhotoPointerUp} onPointerLeave={onPhotoPointerLeave}>
-          {photoUrl ? <img src={photoUrl} alt="Uploaded artist photo" draggable={false} /> : <DefaultPortrait />}
+          {photoUrl ? <img src={photoUrl} alt="" crossOrigin="anonymous" draggable={false} /> : <DefaultPortrait />}
         </div>
         <div className="ribbon-content">
           <div className="ribbon-brand">
@@ -307,6 +307,7 @@ function CardPreview({
 
 export default function Home() {
   const storyRef = useRef<HTMLDivElement>(null);
+  const exportStoryRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragStart = useRef<{ x: number; y: number; photoX: number; photoY: number } | null>(null);
@@ -370,7 +371,6 @@ export default function Home() {
     }
 
     setIsPhotoLoading(true);
-    let source: string | null = null;
     try {
       let imageFile = file;
       if (isHeic) {
@@ -380,13 +380,22 @@ export default function Home() {
           ? new File([converted[0]], file.name.replace(/\.(heic|heif)$/i, ".jpg"), { type: "image/jpeg" })
           : new File([converted], file.name.replace(/\.(heic|heif)$/i, ".jpg"), { type: "image/jpeg" });
       }
-      const photoUrl = URL.createObjectURL(imageFile);
-      source = photoUrl;
+      const sourceDataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string") resolve(reader.result);
+          else reject(new Error("The selected photo could not be read."));
+        };
+        reader.onerror = () => reject(reader.error ?? new Error("The selected photo could not be read."));
+        reader.readAsDataURL(imageFile);
+      });
+      if (loadId !== photoLoadId.current) return;
+
       const probe = new Image();
       await new Promise<void>((resolve, reject) => {
         probe.onload = () => resolve();
         probe.onerror = () => reject(new Error("This image could not be opened."));
-        probe.src = photoUrl;
+        probe.src = sourceDataUrl;
       });
       if (loadId !== photoLoadId.current) return;
 
@@ -400,7 +409,7 @@ export default function Home() {
       context.fillStyle = "#1c1c22";
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(probe, 0, 0, canvas.width, canvas.height);
-      const exportSrc = canvas.toDataURL("image/jpeg", 0.9);
+      const exportSrc = canvas.toDataURL("image/jpeg", 0.92);
       if (!exportSrc.startsWith("data:image/jpeg")) throw new Error("The photo could not be encoded for export.");
       setPhoto({ src: exportSrc, name: file.name });
       setPosition({ x: 0, y: 0 });
@@ -409,7 +418,6 @@ export default function Home() {
       console.error("Could not prepare the selected photo.", error);
       setPhotoError(isHeic ? "This HEIC image could not be converted on this device." : "This image could not be prepared. Try another file.");
     } finally {
-      if (source) URL.revokeObjectURL(source);
       if (loadId === photoLoadId.current) setIsPhotoLoading(false);
     }
   }, []);
@@ -481,13 +489,13 @@ export default function Home() {
   };
 
   const makePng = useCallback(async () => {
-    if (!storyRef.current) throw new Error("The story preview is not ready.");
+    if (!exportStoryRef.current) throw new Error("The story export is not ready.");
     if ("fonts" in document) await document.fonts.ready;
     await Promise.all(
-      Array.from(storyRef.current.querySelectorAll("img")).map(async (image) => {
+      Array.from(exportStoryRef.current.querySelectorAll("img")).map(async (image) => {
         await image.decode();
         if (!image.naturalWidth || !image.naturalHeight) {
-          throw new Error("An image in the preview could not be decoded for export.");
+          throw new Error("An image in the story could not be decoded for export.");
         }
       }),
     );
@@ -502,12 +510,12 @@ export default function Home() {
     };
     let blob: Blob | null = null;
     try {
-      blob = await toBlob(storyRef.current, options);
+      blob = await toBlob(exportStoryRef.current, options);
     } catch (error) {
       console.warn("PNG Blob export failed; retrying through a PNG data URL.", error);
     }
     if (!blob || blob.size === 0) {
-      const dataUrl = await toPng(storyRef.current, options);
+      const dataUrl = await toPng(exportStoryRef.current, options);
       const response = await fetch(dataUrl);
       if (!response.ok) throw new Error(`Could not read the rendered PNG (${response.status}).`);
       blob = await response.blob();
@@ -677,6 +685,13 @@ export default function Home() {
         <span aria-hidden="true">·</span>
         <span><a className="github-star-link" href="https://github.com/THEJOHNCALEB/iWrapped" target="_blank" rel="noreferrer"><Github size={12} /> Star on GitHub</a></span>
       </footer>
+      <div className="export-mirror" aria-hidden="true">
+        <CardPreview
+          storyRef={exportStoryRef}
+          {...cardProps}
+          {...photoPointerProps}
+        />
+      </div>
       {toast && <div className="toast" role="status">{toast.includes("could not") ? <CircleAlert size={14} /> : <Check size={14} />}{toast}</div>}
     </div>
   );
