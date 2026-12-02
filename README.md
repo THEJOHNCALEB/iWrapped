@@ -48,6 +48,7 @@ The project uses Next.js static export. Run `npm run build` and publish the gene
 ## Credits
 
 - **Created by [John Caleb](https://thejohncaleb.com).**
+- [Star iWrapped on GitHub](https://github.com/THEJOHNCALEB/iWrapped).
 - The interface palette and visual direction are inspired by [Git Recap's Chroma landing page](https://github.com/arewageek/git-recap).
 - Icons by [Lucide](https://lucide.dev/), licensed under the ISC License.
 - [Anton](https://fonts.google.com/specimen/Anton), [Archivo](https://fonts.google.com/specimen/Archivo), [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono), and [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) are served by Google Fonts.

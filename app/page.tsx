@@ -4,6 +4,7 @@ import {
   Check,
   CircleAlert,
   Download,
+  Github,
   ImagePlus,
   LockKeyhole,
   Palette,
@@ -12,7 +13,7 @@ import {
   Upload,
   UserRound,
 } from "lucide-react";
-import { toBlob } from "html-to-image";
+import { toBlob, toPng } from "html-to-image";
 import { ChangeEvent, CSSProperties, DragEvent, PointerEvent, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 type Theme = "aurora" | "obsidian";
@@ -467,15 +468,28 @@ export default function Home() {
   const makePng = useCallback(async () => {
     if (!exportStoryRef.current) throw new Error("The story export is not ready.");
     if ("fonts" in document) await document.fonts.ready;
-    const blob = await toBlob(exportStoryRef.current, {
-      cacheBust: true,
+    const options = {
+      // Cache-busting appends a query string that invalidates uploaded blob: photo URLs.
+      cacheBust: false,
       pixelRatio: 1,
       width: 1080,
       height: 1920,
       backgroundColor: "#0C0C10",
       skipAutoScale: true,
-    });
-    if (!blob) throw new Error("The story image could not be rendered.");
+    };
+    let blob: Blob | null = null;
+    try {
+      blob = await toBlob(exportStoryRef.current, options);
+    } catch (error) {
+      console.warn("PNG Blob export failed; retrying through a PNG data URL.", error);
+    }
+    if (!blob || blob.size === 0) {
+      const dataUrl = await toPng(exportStoryRef.current, options);
+      const response = await fetch(dataUrl);
+      if (!response.ok) throw new Error(`Could not read the rendered PNG (${response.status}).`);
+      blob = await response.blob();
+    }
+    if (!blob || blob.size === 0) throw new Error("The story image could not be rendered.");
     return blob;
   }, []);
 
@@ -636,6 +650,8 @@ export default function Home() {
         <span><a href="https://iwrap.thejohncaleb.com" target="_blank" rel="noreferrer">iwrap.thejohncaleb.com</a></span>
         <span aria-hidden="true">·</span>
         <span><a href="https://github.com/arewageek/git-recap" target="_blank" rel="noreferrer">Git Recap Chroma</a> palette</span>
+        <span aria-hidden="true">·</span>
+        <span><a className="github-star-link" href="https://github.com/THEJOHNCALEB/iWrapped" target="_blank" rel="noreferrer"><Github size={12} /> Star on GitHub</a></span>
       </footer>
       <div className="export-mirror" aria-hidden="true">
         <CardPreview storyRef={exportStoryRef} {...cardProps} {...photoPointerProps} />
