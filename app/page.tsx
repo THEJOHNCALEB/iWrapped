@@ -20,7 +20,6 @@ import { ChangeEvent, CSSProperties, DragEvent, PointerEvent, useCallback, useEf
 type Theme = "aurora" | "obsidian";
 type PhotoState = {
   src: string | null;
-  exportSrc: string | null;
   name: string | null;
 };
 
@@ -308,15 +307,13 @@ function CardPreview({
 
 export default function Home() {
   const storyRef = useRef<HTMLDivElement>(null);
-  const exportStoryRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragStart = useRef<{ x: number; y: number; photoX: number; photoY: number } | null>(null);
-  const objectUrl = useRef<string | null>(null);
   const photoLoadId = useRef(0);
   const [scale, setScale] = useState(0.34);
   const [theme, setTheme] = useState<Theme>("aurora");
-  const [photo, setPhoto] = useState<PhotoState>({ src: null, exportSrc: null, name: null });
+  const [photo, setPhoto] = useState<PhotoState>({ src: null, name: null });
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [name, setName] = useState("NAME");
   const [topFan, setTopFan] = useState("0%");
@@ -347,12 +344,6 @@ export default function Home() {
     updateScale();
     resize.observe(frame);
     return () => resize.disconnect();
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-    };
   }, []);
 
   useEffect(() => {
@@ -411,10 +402,7 @@ export default function Home() {
       context.drawImage(probe, 0, 0, canvas.width, canvas.height);
       const exportSrc = canvas.toDataURL("image/jpeg", 0.9);
       if (!exportSrc.startsWith("data:image/jpeg")) throw new Error("The photo could not be encoded for export.");
-      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-      objectUrl.current = photoUrl;
-      source = null;
-      setPhoto({ src: photoUrl, exportSrc, name: file.name });
+      setPhoto({ src: exportSrc, name: file.name });
       setPosition({ x: 0, y: 0 });
     } catch (error) {
       if (loadId !== photoLoadId.current) return;
@@ -485,7 +473,6 @@ export default function Home() {
       grayscale: 0,
     },
   };
-  const exportCardProps = { ...cardProps, photoUrl: photo.exportSrc };
   const photoPointerProps = {
     onPhotoPointerDown: pointerDown,
     onPhotoPointerMove: pointerMove,
@@ -494,13 +481,13 @@ export default function Home() {
   };
 
   const makePng = useCallback(async () => {
-    if (!exportStoryRef.current) throw new Error("The story export is not ready.");
+    if (!storyRef.current) throw new Error("The story preview is not ready.");
     if ("fonts" in document) await document.fonts.ready;
     await Promise.all(
-      Array.from(exportStoryRef.current.querySelectorAll("img")).map(async (image) => {
+      Array.from(storyRef.current.querySelectorAll("img")).map(async (image) => {
         await image.decode();
         if (!image.naturalWidth || !image.naturalHeight) {
-          throw new Error("An image in the story could not be decoded for export.");
+          throw new Error("An image in the preview could not be decoded for export.");
         }
       }),
     );
@@ -515,12 +502,12 @@ export default function Home() {
     };
     let blob: Blob | null = null;
     try {
-      blob = await toBlob(exportStoryRef.current, options);
+      blob = await toBlob(storyRef.current, options);
     } catch (error) {
       console.warn("PNG Blob export failed; retrying through a PNG data URL.", error);
     }
     if (!blob || blob.size === 0) {
-      const dataUrl = await toPng(exportStoryRef.current, options);
+      const dataUrl = await toPng(storyRef.current, options);
       const response = await fetch(dataUrl);
       if (!response.ok) throw new Error(`Could not read the rendered PNG (${response.status}).`);
       blob = await response.blob();
@@ -690,13 +677,6 @@ export default function Home() {
         <span aria-hidden="true">·</span>
         <span><a className="github-star-link" href="https://github.com/THEJOHNCALEB/iWrapped" target="_blank" rel="noreferrer"><Github size={12} /> Star on GitHub</a></span>
       </footer>
-      <div className="export-mirror" aria-hidden="true">
-        <CardPreview
-          storyRef={exportStoryRef}
-          {...exportCardProps}
-          {...photoPointerProps}
-        />
-      </div>
       {toast && <div className="toast" role="status">{toast.includes("could not") ? <CircleAlert size={14} /> : <Check size={14} />}{toast}</div>}
     </div>
   );

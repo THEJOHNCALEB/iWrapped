@@ -159,17 +159,6 @@ input:focus-visible,
   transform-origin: center center;
 }
 
-.export-mirror {
-  position: fixed;
-  top: 0;
-  left: -12000px;
-  width: 1080px;
-  height: 1920px;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: -1;
-}
-
 .story-canvas {
   position: absolute;
   top: 0;
