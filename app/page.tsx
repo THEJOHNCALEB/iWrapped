@@ -19,6 +19,7 @@ import { ChangeEvent, CSSProperties, DragEvent, PointerEvent, useCallback, useEf
 type Theme = "aurora" | "obsidian";
 type PhotoState = {
   src: string | null;
+  exportSrc: string | null;
   name: string | null;
 };
 
@@ -313,7 +314,7 @@ export default function Home() {
   const objectUrl = useRef<string | null>(null);
   const [scale, setScale] = useState(0.34);
   const [theme, setTheme] = useState<Theme>("aurora");
-  const [photo, setPhoto] = useState<PhotoState>({ src: null, name: null });
+  const [photo, setPhoto] = useState<PhotoState>({ src: null, exportSrc: null, name: null });
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [name, setName] = useState("NAME");
   const [topFan, setTopFan] = useState("0%");
@@ -383,10 +384,25 @@ export default function Home() {
       const source = URL.createObjectURL(imageFile);
       const probe = new Image();
       probe.onload = () => {
-        if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-        objectUrl.current = source;
-        setPhoto({ src: source, name: file.name });
-        setPosition({ x: 0, y: 0 });
+        try {
+          const maxDimension = 1200;
+          const scale = Math.min(1, maxDimension / Math.max(probe.naturalWidth, probe.naturalHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(probe.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(probe.naturalHeight * scale));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("Canvas rendering is unavailable.");
+          context.drawImage(probe, 0, 0, canvas.width, canvas.height);
+          const exportSrc = canvas.toDataURL(imageFile.type === "image/jpeg" ? "image/jpeg" : "image/png", 0.94);
+          if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+          objectUrl.current = source;
+          setPhoto({ src: source, exportSrc, name: file.name });
+          setPosition({ x: 0, y: 0 });
+        } catch (error) {
+          URL.revokeObjectURL(source);
+          console.error("Could not prepare the photo for export.", error);
+          setPhotoError("This image could not be prepared for export. Try another image.");
+        }
       };
       probe.onerror = () => {
         URL.revokeObjectURL(source);
@@ -458,6 +474,7 @@ export default function Home() {
       grayscale: 0,
     },
   };
+  const exportCardProps = { ...cardProps, photoUrl: photo.exportSrc };
   const photoPointerProps = {
     onPhotoPointerDown: pointerDown,
     onPhotoPointerMove: pointerMove,
@@ -468,6 +485,19 @@ export default function Home() {
   const makePng = useCallback(async () => {
     if (!exportStoryRef.current) throw new Error("The story export is not ready.");
     if ("fonts" in document) await document.fonts.ready;
+    await Promise.all(
+      Array.from(exportStoryRef.current.querySelectorAll("img")).map((image) => {
+        if (image.complete) {
+          return image.naturalWidth > 0
+            ? Promise.resolve()
+            : Promise.reject(new Error("The uploaded photo could not be loaded for export."));
+        }
+        return new Promise<void>((resolve, reject) => {
+          image.addEventListener("load", () => resolve(), { once: true });
+          image.addEventListener("error", () => reject(new Error("The uploaded photo could not be loaded for export.")), { once: true });
+        });
+      }),
+    );
     const options = {
       // Cache-busting appends a query string that invalidates uploaded blob: photo URLs.
       cacheBust: false,
@@ -654,7 +684,7 @@ export default function Home() {
         <span><a className="github-star-link" href="https://github.com/THEJOHNCALEB/iWrapped" target="_blank" rel="noreferrer"><Github size={12} /> Star on GitHub</a></span>
       </footer>
       <div className="export-mirror" aria-hidden="true">
-        <CardPreview storyRef={exportStoryRef} {...cardProps} {...photoPointerProps} />
+        <CardPreview storyRef={exportStoryRef} {...exportCardProps} {...photoPointerProps} />
       </div>
       {toast && <div className="toast" role="status">{toast.includes("could not") ? <CircleAlert size={14} /> : <Check size={14} />}{toast}</div>}
     </div>
