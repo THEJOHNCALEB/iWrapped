@@ -8,7 +8,6 @@ import {
   LockKeyhole,
   Palette,
   Share2,
-  SlidersHorizontal,
   Sparkles,
   Upload,
   UserRound,
@@ -17,7 +16,6 @@ import { toPng } from "html-to-image";
 import { ChangeEvent, CSSProperties, DragEvent, PointerEvent, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 type Theme = "aurora" | "obsidian";
-type EditorTab = "photo" | "details" | "style";
 type PhotoState = {
   src: string | null;
   name: string | null;
@@ -30,12 +28,6 @@ type PhotoTransform = {
   rotation: number;
   grayscale: number;
 };
-
-const stars = Array.from({ length: 28 }, (_, index) => ({
-  left: `${(index * 47 + 13) % 100}%`,
-  top: `${(index * 71 + 19) % 100}%`,
-  delay: `${(index % 9) * -0.65}s`,
-}));
 
 const glitter = Array.from({ length: 76 }, (_, index) => {
   const x = 3 + ((index * 37 + 17) % 54);
@@ -322,13 +314,9 @@ export default function Home() {
   const dragStart = useRef<{ x: number; y: number; photoX: number; photoY: number } | null>(null);
   const objectUrl = useRef<string | null>(null);
   const [scale, setScale] = useState(0.34);
-  const [tab, setTab] = useState<EditorTab>("photo");
   const [theme, setTheme] = useState<Theme>("obsidian");
   const [photo, setPhoto] = useState<PhotoState>({ src: null, name: null });
-  const [zoom, setZoom] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [rotation, setRotation] = useState(0);
-  const [grayscale, setGrayscale] = useState(0);
   const [name, setName] = useState("NAME");
   const [topFan, setTopFan] = useState("0.1%");
   const [globalRank, setGlobalRank] = useState("1,000");
@@ -401,8 +389,6 @@ export default function Home() {
         objectUrl.current = source;
         setPhoto({ src: source, name: file.name });
         setPosition({ x: 0, y: 0 });
-        setZoom(1);
-        setRotation(0);
       };
       probe.onerror = () => {
         URL.revokeObjectURL(source);
@@ -467,11 +453,11 @@ export default function Home() {
     glitterIntensity,
     photoUrl: photo.src,
     photoTransform: {
-      zoom,
+      zoom: 1,
       x: position.x,
       y: position.y,
-      rotation,
-      grayscale,
+      rotation: 0,
+      grayscale: 0,
     },
   };
   const photoPointerProps = {
@@ -537,22 +523,121 @@ export default function Home() {
 
   return (
     <div className="studio-shell">
+      <div className="hero-watermark chroma-display" aria-hidden="true">26</div>
       <header className="topbar">
         <div className="brand-lockup">
           <span className="brand-glyph"><Sparkles size={16} strokeWidth={1.7} /></span>
           <span className="brand-word chroma-display">iWrapped</span>
         </div>
-        <span className="edition-mark">YOUR YEAR, IN FULL COLOR</span>
+        <span className="header-edition">2026 Wrapped</span>
       </header>
 
       <main className="main-layout">
+        <div className="editor-column">
+          <div className="page-intro">
+            <p className="page-kicker">2026 Wrapped · Top artist</p>
+            <h1 className="chroma-display">Your year in music.</h1>
+            <p>Make a shareable story card with your artist, photo and stats.</p>
+          </div>
+          <section className="editor-panel" aria-label="Customize your story">
+            <div className="editor-header">
+              <div className="editor-heading-row">
+                <h2>Edit your card</h2>
+                <span>Changes appear instantly</span>
+              </div>
+            </div>
+            <div className="editor-body">
+              <div className="control-section photo-section">
+                <h3 className="section-title"><ImagePlus size={14} /> Photo</h3>
+                <label
+                  className={`upload-target ${isDragging ? "dragging" : ""}`}
+                  role="button"
+                  tabIndex={0}
+                  onDragOver={(event) => { event.preventDefault(); setIsDragging(true); }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={handleDrop}
+                  onKeyDown={(event) => {
+                    if ((event.key === "Enter" || event.key === " ") && fileInputRef.current) {
+                      event.preventDefault();
+                      fileInputRef.current.click();
+                    }
+                  }}
+                >
+                  <span className="upload-icon"><ImagePlus size={17} /></span>
+                  <span className="upload-copy">
+                    <strong>{photo.name || "Drop a photo or browse"}</strong>
+                    <span>JPG, PNG, WebP or HEIC · up to 25 MB</span>
+                  </span>
+                  <Upload size={15} className="upload-action-icon" />
+                  <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden onChange={handleFileChange} />
+                </label>
+                {photoError && <p className="upload-error" role="alert">{photoError}</p>}
+                <p className="upload-tip">Drag the portrait in the preview to reposition it.</p>
+              </div>
+
+              <div className="control-section details-section">
+                <h3 className="section-title"><UserRound size={14} /> Your details</h3>
+                <TextField label="Artist / person name" value={name} onChange={setName} placeholder="NAME" maxLength={24} />
+                <div className="inline-fields field stats-fields">
+                  <div>
+                    <TextField label="Top fan %" value={topFan} onChange={setTopFan} placeholder="0.1%" maxLength={12} />
+                    <div className="chip-row">
+                      {["0.001%", "0.1%", "0.5%", "1%", "3%"].map((item) => <button key={item} type="button" className={`chip ${topFan === item ? "selected" : ""}`} onClick={() => setTopFan(item)}>{item}</button>)}
+                    </div>
+                  </div>
+                  <div>
+                    <TextField label="Global fan #" value={globalRank} onChange={setGlobalRank} placeholder="1,000" maxLength={14} />
+                    <div className="chip-row">
+                      {["1", "12", "1,000", "598,884"].map((item) => <button key={item} type="button" className={`chip ${globalRank === item ? "selected" : ""}`} onClick={() => setGlobalRank(item)}>{item}</button>)}
+                    </div>
+                  </div>
+                </div>
+                <Toggle label="Show tied badge" description="Add a pill below your global rank." checked={tied} onChange={() => setTied((current) => !current)} />
+              </div>
+
+              <div className="control-section style-section">
+                <h3 className="section-title"><Palette size={14} /> Card style</h3>
+                <div className="preset-grid">
+                  <button type="button" aria-pressed={theme === "aurora"} className={`preset-button ${theme === "aurora" ? "active" : ""}`} onClick={() => setTheme("aurora")}><span>Aurora</span><small>Pastel light and color</small></button>
+                  <button type="button" aria-pressed={theme === "obsidian"} className={`preset-button obsidian-preset ${theme === "obsidian" ? "active" : ""}`} onClick={() => setTheme("obsidian")}><span>Obsidian</span><small>Dark ink with gold and green</small></button>
+                </div>
+                <div className="style-toggle"><Toggle label="Tilted card" description="Set the card at a slight angle." checked={tilt} onChange={() => setTilt((current) => !current)} /></div>
+                <RangeControl label="Glitter dust" min={0} max={100} value={glitterIntensity} display={`${glitterIntensity}%`} onChange={setGlitterIntensity} />
+              </div>
+
+              <div className="control-section branding-section">
+                <h3 className="section-title"><Sparkles size={14} /> Branding & labels</h3>
+                <Toggle label="Spotify branding" description="Use the Spotify mark and Wrapped footer." checked={branded} onChange={() => setBranded((current) => {
+                  const next = !current;
+                  if (!footerUrl || footerUrl === "SPOTIFY.COM/WRAPPED" || footerUrl === "WRAP.THEJOHNCALEB.COM") setFooterUrl(next ? "SPOTIFY.COM/WRAPPED" : "WRAP.THEJOHNCALEB.COM");
+                  return next;
+                })} />
+                <div className="inline-fields field">
+                  <TextField label="Story heading" value={heading} onChange={setHeading} placeholder="My Top Artist" maxLength={32} />
+                  <TextField label="Ribbon rank" value={ribbonRank} onChange={setRibbonRank} placeholder="1ST TOP ARTIST" maxLength={24} />
+                  <TextField label="Serial number" value={serial} onChange={setSerial} placeholder="001" maxLength={12} />
+                  <TextField label="Footer URL" value={footerUrl || (branded ? "SPOTIFY.COM/WRAPPED" : "WRAP.THEJOHNCALEB.COM")} onChange={setFooterUrl} placeholder="YOUR URL" maxLength={34} />
+                </div>
+              </div>
+            </div>
+            <div className="download-dock">
+              <button className="download-button" type="button" onClick={downloadPng} disabled={isExporting}>
+                {isExporting ? <Sparkles size={15} /> : <Download size={15} />}
+                {isExporting ? "Preparing your story…" : "Download PNG"}
+              </button>
+              <button className="share-button" type="button" aria-label="Share your story" onClick={sharePng} disabled={isExporting}><Share2 size={16} /></button>
+            </div>
+            <div className="privacy-note"><LockKeyhole size={11} /> Your photo stays on this device</div>
+          </section>
+        </div>
+
         <section className="preview-column" aria-label="Live story preview">
           <div className="preview-heading">
             <div>
-              <h1>Your 2026 story</h1>
-              <p>Make it yours, then share it with the world.</p>
+              <h2>Your story card</h2>
+              <p>Updates as you edit.</p>
             </div>
-            <span className="live-indicator">Live preview</span>
+            <span className="live-indicator">Live</span>
           </div>
           <div className="preview-frame" ref={frameRef}>
             <div
@@ -563,122 +648,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-
-        <section className="editor-panel" aria-label="Customize your story">
-          <div className="editor-header">
-            <div className="editor-heading-row">
-              <h2>Make it yours</h2>
-              <span>Changes save as you go</span>
-            </div>
-            <p>Your story, your taste. Tune every little detail.</p>
-          </div>
-          <div className="editor-tabs" role="tablist" aria-label="Editor sections">
-            <button type="button" role="tab" aria-selected={tab === "photo"} className={`editor-tab ${tab === "photo" ? "active" : ""}`} onClick={() => setTab("photo")}><UserRound size={13} /> Photo</button>
-            <button type="button" role="tab" aria-selected={tab === "details"} className={`editor-tab ${tab === "details" ? "active" : ""}`} onClick={() => setTab("details")}><SlidersHorizontal size={13} /> Details</button>
-            <button type="button" role="tab" aria-selected={tab === "style"} className={`editor-tab ${tab === "style" ? "active" : ""}`} onClick={() => setTab("style")}><Palette size={13} /> Style</button>
-          </div>
-          <div className="editor-body" role="tabpanel">
-            {tab === "photo" && (
-              <>
-                <div className="control-section">
-                  <h3 className="section-title">Portrait</h3>
-                  <label
-                    className={`upload-target ${isDragging ? "dragging" : ""}`}
-                    role="button"
-                    tabIndex={0}
-                    onDragOver={(event) => { event.preventDefault(); setIsDragging(true); }}
-                    onDragLeave={() => setIsDragging(false)}
-                    onDrop={handleDrop}
-                    onKeyDown={(event) => {
-                      if ((event.key === "Enter" || event.key === " ") && fileInputRef.current) {
-                        event.preventDefault();
-                        fileInputRef.current.click();
-                      }
-                    }}
-                  >
-                    <span className="upload-icon"><ImagePlus size={17} /></span>
-                    <span className="upload-copy">
-                      <strong>{photo.name || "Drop a photo or browse"}</strong>
-                      <span>JPG, PNG, WebP or HEIC · up to 25 MB</span>
-                    </span>
-                    <Upload size={15} color="#9393a1" />
-                    <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden onChange={handleFileChange} />
-                  </label>
-                  {photoError && <p className="upload-error" role="alert">{photoError}</p>}
-                  <p style={{ margin: "9px 0 0", color: "#858490", fontSize: 9 }}>Drag the portrait in the preview to reposition it.</p>
-                </div>
-                <div className="control-section">
-                  <h3 className="section-title">Framing</h3>
-                  <RangeControl label="Zoom" min={1} max={3} step={0.05} value={zoom} display={`${zoom.toFixed(2)}×`} onChange={setZoom} />
-                  <RangeControl label="Horizontal position" min={-40} max={40} value={position.x} display={`${Math.round(position.x)}%`} onChange={(x) => setPosition((previous) => ({ ...previous, x }))} />
-                  <RangeControl label="Vertical position" min={-40} max={40} value={position.y} display={`${Math.round(position.y)}%`} onChange={(y) => setPosition((previous) => ({ ...previous, y }))} />
-                  <RangeControl label="Rotate" min={-180} max={180} value={rotation} display={`${rotation}°`} onChange={setRotation} />
-                  <RangeControl label="Grayscale" min={0} max={100} value={grayscale} display={`${grayscale}%`} onChange={setGrayscale} />
-                </div>
-              </>
-            )}
-
-            {tab === "details" && (
-              <>
-                <div className="control-section">
-                  <h3 className="section-title">Your artist</h3>
-                  <TextField label="Artist / person name" value={name} onChange={setName} placeholder="NAME" maxLength={24} />
-                </div>
-                <div className="control-section">
-                  <h3 className="section-title">Your stats</h3>
-                  <TextField label="Top fan %" value={topFan} onChange={setTopFan} placeholder="0.01%" maxLength={12} />
-                  <div className="chip-row">
-                    {["0.001%", "0.1%", "0.5%", "1%", "3%"].map((item) => <button key={item} type="button" className={`chip ${topFan === item ? "selected" : ""}`} onClick={() => setTopFan(item)}>{item}</button>)}
-                  </div>
-                  <div className="field" style={{ marginTop: 16 }}>
-                    <TextField label="Global fan #" value={globalRank} onChange={setGlobalRank} placeholder="1,000" maxLength={14} />
-                    <div className="chip-row">
-                      {["1", "12", "1,000", "598,884"].map((item) => <button key={item} type="button" className={`chip ${globalRank === item ? "selected" : ""}`} onClick={() => setGlobalRank(item)}>{item}</button>)}
-                    </div>
-                  </div>
-                  <div style={{ marginTop: 13 }}><Toggle label="Show tied badge" description="Add a small pill below your global rank." checked={tied} onChange={() => setTied((current) => !current)} /></div>
-                </div>
-              </>
-            )}
-
-            {tab === "style" && (
-              <>
-                <div className="control-section">
-                  <h3 className="section-title">Card finish</h3>
-                  <div className="preset-grid">
-                    <button type="button" aria-pressed={theme === "aurora"} className={`preset-button ${theme === "aurora" ? "active" : ""}`} onClick={() => setTheme("aurora")}><span>Chroma blue</span><small>Electric blue and soft white</small></button>
-                    <button type="button" aria-pressed={theme === "obsidian"} className={`preset-button obsidian-preset ${theme === "obsidian" ? "active" : ""}`} onClick={() => setTheme("obsidian")}><span>Midnight</span><small>Deep ink with blue edges</small></button>
-                  </div>
-                  <div style={{ marginTop: 12 }}><Toggle label="Tilted collector card" description="Set the card at a slight angle." checked={tilt} onChange={() => setTilt((current) => !current)} /></div>
-                  <RangeControl label="Glitter dust" min={0} max={100} value={glitterIntensity} display={`${glitterIntensity}%`} onChange={setGlitterIntensity} />
-                </div>
-                <div className="control-section">
-                  <h3 className="section-title">Branding & labels</h3>
-                  <Toggle label="Spotify branding" description="Use the Spotify mark and wrapped footer." checked={branded} onChange={() => setBranded((current) => {
-                    const next = !current;
-                    if (!footerUrl || footerUrl === "SPOTIFY.COM/WRAPPED" || footerUrl === "WRAP.THEJOHNCALEB.COM") setFooterUrl(next ? "SPOTIFY.COM/WRAPPED" : "WRAP.THEJOHNCALEB.COM");
-                    return next;
-                  })} />
-                  <div className="field"><TextField label="Story heading" value={heading} onChange={setHeading} placeholder="My Top Artist" maxLength={32} /></div>
-                  <div className="field"><TextField label="Ribbon rank" value={ribbonRank} onChange={setRibbonRank} placeholder="1ST TOP ARTIST" maxLength={24} /></div>
-                  <div className="inline-fields field">
-                    <TextField label="Serial number" value={serial} onChange={setSerial} placeholder="001" maxLength={12} />
-                    <TextField label="Footer URL" value={footerUrl || (branded ? "SPOTIFY.COM/WRAPPED" : "WRAP.THEJOHNCALEB.COM")} onChange={setFooterUrl} placeholder="YOUR URL" maxLength={34} />
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-          <div className="download-dock">
-            <button className="download-button" type="button" onClick={downloadPng} disabled={isExporting}>
-              {isExporting ? <Sparkles size={15} /> : <Download size={15} />}
-              {isExporting ? "Preparing your story…" : "Download PNG"}
-            </button>
-            <button className="share-button" type="button" aria-label="Share your story" onClick={sharePng} disabled={isExporting}><Share2 size={16} /></button>
-          </div>
-          <div className="privacy-note"><LockKeyhole size={11} /> Your photo stays on this device</div>
-        </section>
-
       </main>
       <footer className="site-credit">
         <span>Made by <a href="https://wrap.thejohncaleb.com" target="_blank" rel="noreferrer">John Caleb</a></span>
