@@ -180,11 +180,9 @@ input:focus-visible,
   container-type: size;
   color: #fff;
   background:
-    radial-gradient(ellipse 38% 30% at 0% 0%, rgba(91, 71, 214, 0.4), transparent 100%),
-    radial-gradient(ellipse 34% 30% at 100% 12%, rgba(58, 45, 143, 0.48), transparent 100%),
-    radial-gradient(ellipse 38% 34% at 100% 100%, rgba(91, 71, 214, 0.38), transparent 100%),
-    radial-gradient(ellipse 72% 60% at 50% 45%, rgba(13, 11, 26, 0.96), transparent 100%),
-    linear-gradient(145deg, #15122b 0%, #0d0b1a 52%, #15122b 100%);
+    radial-gradient(ellipse 52% 35% at 0% 0%, rgba(41, 31, 84, 0.42), transparent 100%),
+    radial-gradient(ellipse 48% 32% at 0% 100%, rgba(34, 25, 74, 0.34), transparent 100%),
+    #111015;
   transform-origin: top left;
   font-family: "Plus Jakarta Sans", Arial, sans-serif;
   isolation: isolate;
@@ -205,11 +203,11 @@ input:focus-visible,
   top: 145px;
   left: 0;
   width: 100%;
-  color: #b4aee8;
+  color: #9b8df2;
   font-family: "Plus Jakarta Sans", var(--font-sans), sans-serif;
-  font-size: 62px;
+  font-size: 48px;
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: 0.01em;
   text-align: center;
 }
 
