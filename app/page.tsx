@@ -15,7 +15,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { toPng } from "html-to-image";
-import { ChangeEvent, CSSProperties, DragEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChangeEvent, CSSProperties, DragEvent, PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 type Theme = "aurora" | "obsidian";
 type EditorTab = "photo" | "details" | "style";
@@ -24,10 +24,16 @@ type PhotoState = {
   name: string | null;
 };
 
+const stars = Array.from({ length: 28 }, (_, index) => ({
+  left: `${(index * 47 + 13) % 100}%`,
+  top: `${(index * 71 + 19) % 100}%`,
+  delay: `${(index % 9) * -0.65}s`,
+}));
+
 const glitter = Array.from({ length: 76 }, (_, index) => {
-  const x = 4 + ((index * 37 + 17) % 54);
-  const y = 8 + ((index * 61 + 23) % 87);
-  const radius = index % 8 === 0 ? 1.6 : index % 3 === 0 ? 1 : 0.65;
+  const x = 3 + ((index * 37 + 17) % 54);
+  const y = 18 + ((index * 61 + 23) % 77);
+  const radius = index % 8 === 0 ? 3.5 : index % 3 === 0 ? 2.5 : 1.5;
   const opacity = 0.34 + ((index * 19) % 60) / 100;
   return { x, y, radius, opacity };
 });
@@ -45,46 +51,23 @@ function SpotifyMark({ className }: { className?: string }) {
 
 function DefaultPortrait() {
   return (
-    <svg className="default-portrait" viewBox="0 0 300 300" role="img" aria-label="Illustrated portrait placeholder">
+    <svg className="default-portrait" viewBox="0 0 300 300" role="img" aria-label="Upload an artist photo to personalize your card">
       <defs>
-        <linearGradient id="portraitBg" x1="25" y1="8" x2="263" y2="294" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#F4D48A" />
-          <stop offset=".48" stopColor="#9F9EE2" />
-          <stop offset="1" stopColor="#5E568C" />
+        <linearGradient id="portraitBg" x1="150" y1="0" x2="150" y2="300" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#292A32" />
+          <stop offset="1" stopColor="#1C1C22" />
         </linearGradient>
-        <linearGradient id="portraitCoat" x1="82" y1="180" x2="231" y2="326" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#29263D" />
-          <stop offset="1" stopColor="#12121B" />
-        </linearGradient>
-        <linearGradient id="portraitSkin" x1="120" y1="78" x2="194" y2="202" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#E9B697" />
-          <stop offset="1" stopColor="#BD806E" />
-        </linearGradient>
-        <filter id="portraitBlur" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="13" />
-        </filter>
       </defs>
       <rect width="300" height="300" fill="url(#portraitBg)" />
-      <circle cx="64" cy="75" r="50" fill="#F9DDA0" fillOpacity=".42" filter="url(#portraitBlur)" />
-      <circle cx="255" cy="205" r="68" fill="#7B75CB" fillOpacity=".56" filter="url(#portraitBlur)" />
-      <path d="M68 304c5-58 35-93 82-102 49-9 95 18 115 102H68Z" fill="url(#portraitCoat)" />
-      <path d="M111 196c13-23 23-38 26-61h48c1 24 11 44 26 60-19 25-77 31-100 1Z" fill="url(#portraitSkin)" />
-      <path d="M97 125c0-53 20-84 61-84 45 0 65 34 61 88-4 49-29 82-63 81-33-1-59-35-59-85Z" fill="url(#portraitSkin)" />
-      <path d="M96 128c-10-47 4-99 54-108 43-8 78 19 83 64-16-3-31-16-43-28-15 28-51 41-89 42l-5 30Z" fill="#22202D" />
-      <path d="M110 119c8-5 17-5 25-1M171 117c9-4 19-4 27 1" stroke="#422F33" strokeWidth="4" strokeLinecap="round" />
-      <path d="M129 144c4 2 8 2 12 0M176 144c4 2 8 2 12 0" stroke="#3B2A31" strokeWidth="4" strokeLinecap="round" />
-      <path d="M149 147c-2 11-5 21-4 27 4 3 10 3 14 0" stroke="#A6665E" strokeWidth="3" strokeLinecap="round" />
-      <path d="M138 171c8 7 20 7 29-1" stroke="#873F4A" strokeWidth="4" strokeLinecap="round" />
-      <path d="M83 300c8-48 38-79 66-88 30 18 58 16 81-1 29 13 48 43 55 89H83Z" fill="url(#portraitCoat)" />
-      <path d="m132 218 18 27 21-28 17 83h-75l19-82Z" fill="#ECE9F1" />
-      <path d="m131 218 19 27-16 20-22-37 19-10ZM171 217l-21 28 17 20 22-38-18-10Z" fill="#7A70AF" />
+      <circle cx="150" cy="112" r="46" fill="#777985" />
+      <path d="M60 282c7-62 41-96 90-96s83 34 90 96H60Z" fill="#777985" />
     </svg>
   );
 }
 
 function GlitterDust() {
   return (
-    <svg className="glitter-layer" viewBox="0 0 432 653" preserveAspectRatio="none" aria-hidden="true">
+    <svg className="glitter-layer" viewBox="0 0 890 1295" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="dustFade" x1="0" y1="0" x2="1" y2="1">
           <stop stopColor="#fff" stopOpacity=".95" />
@@ -92,13 +75,13 @@ function GlitterDust() {
         </linearGradient>
       </defs>
       {glitter.map(({ x, y, radius, opacity }, index) => {
-        const px = (x / 100) * 432;
-        const py = (y / 100) * 653;
+        const px = (x / 100) * 890;
+        const py = (y / 100) * 1295;
         return (
           <g key={index} opacity={opacity}>
             <circle cx={px} cy={py} r={radius} fill="url(#dustFade)" />
             {index % 9 === 0 && (
-              <path d={`M${px - 3.5} ${py}h7M${px} ${py - 3.5}v7`} stroke="#fff" strokeWidth=".65" strokeLinecap="round" opacity=".8" />
+              <path d={`M${px - 4} ${py}h8M${px} ${py - 4}v8`} stroke="#fff" strokeWidth=".9" strokeLinecap="round" opacity=".8" />
             )}
           </g>
         );
@@ -257,6 +240,7 @@ function CardPreview({
     "--portrait-gray": `${grayscale}%`,
   } as CSSProperties;
   const cardStyle = { "--glitter": glitterIntensity / 100 } as CSSProperties;
+  const ribbonGradientId = `ribbon-gradient-${theme}`;
 
   return (
     <div className="story-canvas" ref={storyRef}>
@@ -264,28 +248,46 @@ function CardPreview({
       <div className="story-topline">{heading || "My Top Artist"}</div>
       <article className={`collector-card ${theme} ${tilt ? "" : "is-straight"}`} style={cardStyle}>
         <GlitterDust />
+        <svg className="ribbon" viewBox="0 0 890 1295" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            {theme === "aurora" ? (
+              <linearGradient id={ribbonGradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#D9F3F4" />
+                <stop offset="52%" stopColor="#9EA6F0" />
+                <stop offset="100%" stopColor="#D7EBB8" />
+              </linearGradient>
+            ) : (
+              <linearGradient id={ribbonGradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#F7CE68" />
+                <stop offset="52%" stopColor="#92C5F2" />
+                <stop offset="100%" stopColor="#7FD858" />
+              </linearGradient>
+            )}
+          </defs>
+          <path d="M742 0H890V1295H772V585C772 554 742 548 742 515V0Z" fill={`url(#${ribbonGradientId})`} />
+        </svg>
         <div className="portrait-frame" style={photoStyle} onPointerDown={onPhotoPointerDown} onPointerMove={onPhotoPointerMove} onPointerUp={onPhotoPointerUp} onPointerLeave={onPhotoPointerLeave}>
           {photo.src ? <img src={photo.src} alt={photo.name ? `Portrait: ${photo.name}` : "Uploaded portrait"} draggable={false} /> : <DefaultPortrait />}
         </div>
-        <div className="ribbon">
+        <div className="ribbon-content">
           <div className="ribbon-brand">
             {branded ? <SpotifyMark className="ribbon-spotify-mark" /> : <AudioLines className="ribbon-spotify-mark" strokeWidth={2.2} />}
             <span className="ribbon-brand-text">2026WRAPPED</span>
           </div>
           <div className="ribbon-rank">{ribbonRank || "1ST TOP ARTIST"}</div>
           <div className="ribbon-divider" />
-          <div className="ribbon-serial">{serial || "916"}</div>
+          <div className="ribbon-serial">{serial || "001"}</div>
         </div>
-        <div className="card-name" style={{ "--name-size": `${nameFontSize}cqw` } as CSSProperties}>{name || "YOUR NAME"}</div>
+        <div className="card-name" style={{ "--name-size": `${nameFontSize}px` } as CSSProperties}>{name || "NAME"}</div>
         <div className="card-rule" />
         <div className="stats-row">
           <div>
             <div className="stat-label">TOP FAN %</div>
-            <div className="stat-value">{topFan || "0.01%"}</div>
+            <div className="stat-value">{topFan || "0.1%"}</div>
           </div>
           <div>
             <div className="stat-label">GLOBAL FAN #</div>
-            <div className="stat-value">{globalRank || "7,357"}</div>
+            <div className="stat-value">{globalRank || "1,000"}</div>
             {tied && <span className="tied-badge">TIED</span>}
           </div>
         </div>
@@ -304,25 +306,25 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragStart = useRef<{ x: number; y: number; photoX: number; photoY: number } | null>(null);
   const objectUrl = useRef<string | null>(null);
-  const [scale, setScale] = useState(0.65);
+  const [scale, setScale] = useState(0.34);
   const [tab, setTab] = useState<EditorTab>("photo");
-  const [theme, setTheme] = useState<Theme>("aurora");
+  const [theme, setTheme] = useState<Theme>("obsidian");
   const [photo, setPhoto] = useState<PhotoState>({ src: null, name: null });
   const [zoom, setZoom] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [rotation, setRotation] = useState(0);
   const [grayscale, setGrayscale] = useState(0);
-  const [name, setName] = useState("RAYE");
-  const [topFan, setTopFan] = useState("0.01%");
-  const [globalRank, setGlobalRank] = useState("7,357");
+  const [name, setName] = useState("NAME");
+  const [topFan, setTopFan] = useState("0.1%");
+  const [globalRank, setGlobalRank] = useState("1,000");
   const [tied, setTied] = useState(false);
   const [branded, setBranded] = useState(true);
   const [heading, setHeading] = useState("My Top Artist");
   const [ribbonRank, setRibbonRank] = useState("1ST TOP ARTIST");
-  const [serial, setSerial] = useState("916");
+  const [serial, setSerial] = useState("001");
   const [footerUrl, setFooterUrl] = useState("");
   const [tilt, setTilt] = useState(true);
-  const [glitterIntensity, setGlitterIntensity] = useState(50);
+  const [glitterIntensity, setGlitterIntensity] = useState(75);
   const [isDragging, setIsDragging] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -330,13 +332,20 @@ export default function Home() {
 
   const nameFontSize = useMemo(() => {
     const characters = Math.max(name.trim().length, 1);
-    return Math.max(5.5, Math.min(12.5, 53 / characters));
+    if (characters <= 6) return 122;
+    if (characters <= 10) return 96;
+    if (characters <= 15) return 74;
+    return 58;
   }, [name]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
-    const resize = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / 540));
+    const updateScale = () => {
+      setScale(Math.min(frame.clientWidth / 1080, frame.clientHeight / 1920));
+    };
+    const resize = new ResizeObserver(updateScale);
+    updateScale();
     resize.observe(frame);
     return () => resize.disconnect();
   }, []);
@@ -439,10 +448,10 @@ export default function Home() {
     if ("fonts" in document) await document.fonts.ready;
     return toPng(storyRef.current, {
       cacheBust: true,
-      pixelRatio: 2,
-      width: 540,
-      height: 960,
-      backgroundColor: "#0D0D12",
+      pixelRatio: 1,
+      width: 1080,
+      height: 1920,
+      backgroundColor: "#0C0C10",
       skipAutoScale: true,
     });
   }, []);
@@ -493,51 +502,12 @@ export default function Home() {
       <header className="topbar">
         <div className="brand-lockup">
           <span className="brand-glyph"><Sparkles size={16} strokeWidth={1.7} /></span>
-          <span className="brand-word">iWrapped</span>
+          <span className="brand-word chroma-display">iWrapped</span>
         </div>
         <span className="edition-mark">YOUR YEAR, IN FULL COLOR</span>
       </header>
 
       <main className="main-layout">
-        <section className="preview-column" aria-label="Live story preview">
-          <div className="preview-heading">
-            <div>
-              <h1>Your 2026 story</h1>
-              <p>Make it yours, then share it with the world.</p>
-            </div>
-            <span className="live-indicator">Live preview</span>
-          </div>
-          <div className="preview-frame" ref={frameRef}>
-            <div style={{ transform: `scale(${scale})` }}>
-              <CardPreview
-                storyRef={storyRef}
-                theme={theme}
-                photo={photo}
-                name={name}
-                topFan={topFan}
-                globalRank={globalRank}
-                tied={tied}
-                branded={branded}
-                heading={heading}
-                ribbonRank={ribbonRank}
-                serial={serial}
-                footerUrl={footerUrl}
-                tilt={tilt}
-                glitterIntensity={glitterIntensity}
-                zoom={zoom}
-                position={position}
-                rotation={rotation}
-                grayscale={grayscale}
-                onPhotoPointerDown={pointerDown}
-                onPhotoPointerMove={pointerMove}
-                onPhotoPointerUp={pointerUp}
-                onPhotoPointerLeave={pointerLeave}
-                nameFontSize={nameFontSize}
-              />
-            </div>
-          </div>
-        </section>
-
         <section className="editor-panel" aria-label="Customize your story">
           <div className="editor-header">
             <div className="editor-heading-row">
@@ -596,18 +566,18 @@ export default function Home() {
               <>
                 <div className="control-section">
                   <h3 className="section-title">Your artist</h3>
-                  <TextField label="Artist / person name" value={name} onChange={setName} placeholder="RAYE" maxLength={24} />
+                  <TextField label="Artist / person name" value={name} onChange={setName} placeholder="NAME" maxLength={24} />
                 </div>
                 <div className="control-section">
                   <h3 className="section-title">Your stats</h3>
                   <TextField label="Top fan %" value={topFan} onChange={setTopFan} placeholder="0.01%" maxLength={12} />
                   <div className="chip-row">
-                    {["0.001%", "0.01%", "0.5%", "1%", "3%"].map((item) => <button key={item} type="button" className={`chip ${topFan === item ? "selected" : ""}`} onClick={() => setTopFan(item)}>{item}</button>)}
+                    {["0.001%", "0.1%", "0.5%", "1%", "3%"].map((item) => <button key={item} type="button" className={`chip ${topFan === item ? "selected" : ""}`} onClick={() => setTopFan(item)}>{item}</button>)}
                   </div>
                   <div className="field" style={{ marginTop: 16 }}>
-                    <TextField label="Global fan #" value={globalRank} onChange={setGlobalRank} placeholder="7,357" maxLength={14} />
+                    <TextField label="Global fan #" value={globalRank} onChange={setGlobalRank} placeholder="1,000" maxLength={14} />
                     <div className="chip-row">
-                      {["1", "12", "7,357", "598,884"].map((item) => <button key={item} type="button" className={`chip ${globalRank === item ? "selected" : ""}`} onClick={() => setGlobalRank(item)}>{item}</button>)}
+                      {["1", "12", "1,000", "598,884"].map((item) => <button key={item} type="button" className={`chip ${globalRank === item ? "selected" : ""}`} onClick={() => setGlobalRank(item)}>{item}</button>)}
                     </div>
                   </div>
                   <div style={{ marginTop: 13 }}><Toggle label="Show tied badge" description="Add a small pill below your global rank." checked={tied} onChange={() => setTied((current) => !current)} /></div>
@@ -620,8 +590,8 @@ export default function Home() {
                 <div className="control-section">
                   <h3 className="section-title">Card finish</h3>
                   <div className="preset-grid">
-                    <button type="button" aria-pressed={theme === "aurora"} className={`preset-button ${theme === "aurora" ? "active" : ""}`} onClick={() => setTheme("aurora")}><span>Iridescent aurora</span><small>Warm, prismatic light</small></button>
-                    <button type="button" aria-pressed={theme === "obsidian"} className={`preset-button obsidian-preset ${theme === "obsidian" ? "active" : ""}`} onClick={() => setTheme("obsidian")}><span>Obsidian</span><small>Carbon with color edge</small></button>
+                    <button type="button" aria-pressed={theme === "aurora"} className={`preset-button ${theme === "aurora" ? "active" : ""}`} onClick={() => setTheme("aurora")}><span>Chroma blue</span><small>Electric blue and soft white</small></button>
+                    <button type="button" aria-pressed={theme === "obsidian"} className={`preset-button obsidian-preset ${theme === "obsidian" ? "active" : ""}`} onClick={() => setTheme("obsidian")}><span>Midnight</span><small>Deep ink with blue edges</small></button>
                   </div>
                   <div style={{ marginTop: 12 }}><Toggle label="Tilted collector card" description="Set the card at a slight angle." checked={tilt} onChange={() => setTilt((current) => !current)} /></div>
                   <RangeControl label="Glitter dust" min={0} max={100} value={glitterIntensity} display={`${glitterIntensity}%`} onChange={setGlitterIntensity} />
@@ -636,7 +606,7 @@ export default function Home() {
                   <div className="field"><TextField label="Story heading" value={heading} onChange={setHeading} placeholder="My Top Artist" maxLength={32} /></div>
                   <div className="field"><TextField label="Ribbon rank" value={ribbonRank} onChange={setRibbonRank} placeholder="1ST TOP ARTIST" maxLength={24} /></div>
                   <div className="inline-fields field">
-                    <TextField label="Serial number" value={serial} onChange={setSerial} placeholder="916" maxLength={12} />
+                    <TextField label="Serial number" value={serial} onChange={setSerial} placeholder="001" maxLength={12} />
                     <TextField label="Footer URL" value={footerUrl || (branded ? "SPOTIFY.COM/WRAPPED" : "WRAP.THEJOHNCALEB.COM")} onChange={setFooterUrl} placeholder="YOUR URL" maxLength={34} />
                   </div>
                 </div>
@@ -652,6 +622,48 @@ export default function Home() {
           </div>
           <div className="privacy-note"><LockKeyhole size={11} /> Your photo stays on this device</div>
         </section>
+
+        <section className="preview-column" aria-label="Live story preview">
+          <div className="preview-heading">
+            <div>
+              <h1>Your 2026 story</h1>
+              <p>Make it yours, then share it with the world.</p>
+            </div>
+            <span className="live-indicator">Live preview</span>
+          </div>
+          <div className="preview-frame" ref={frameRef}>
+            <div
+              className="preview-scale-shell"
+              style={{ transform: `translate(-50%, -50%) scale(${scale})` }}
+            >
+              <CardPreview
+                storyRef={storyRef}
+                theme={theme}
+                photo={photo}
+                name={name}
+                topFan={topFan}
+                globalRank={globalRank}
+                tied={tied}
+                branded={branded}
+                heading={heading}
+                ribbonRank={ribbonRank}
+                serial={serial}
+                footerUrl={footerUrl}
+                tilt={tilt}
+                glitterIntensity={glitterIntensity}
+                zoom={zoom}
+                position={position}
+                rotation={rotation}
+                grayscale={grayscale}
+                onPhotoPointerDown={pointerDown}
+                onPhotoPointerMove={pointerMove}
+                onPhotoPointerUp={pointerUp}
+                onPhotoPointerLeave={pointerLeave}
+                nameFontSize={nameFontSize}
+              />
+            </div>
+          </div>
+        </section>
         <footer className="site-credits">
           <div className="credit-brand">
             <span className="credit-stamp" aria-hidden="true">iW</span>
@@ -660,6 +672,11 @@ export default function Home() {
           <span className="inspiration-credit">Color direction inspired by <a href="https://github.com/arewageek/git-recap" target="_blank" rel="noreferrer">Chroma · Git Recap</a></span>
         </footer>
       </main>
+      <footer className="site-credit">
+        <span>Made by <a href="https://github.com/THEJOHNCALEB" target="_blank" rel="noreferrer">John Caleb</a></span>
+        <span aria-hidden="true">·</span>
+        <span>Inspired by <a href="https://github.com/arewageek/git-recap" target="_blank" rel="noreferrer">Ayo’s Git Recap</a></span>
+      </footer>
       {toast && <div className="toast" role="status">{toast.includes("could not") ? <CircleAlert size={14} /> : <Check size={14} />}{toast}</div>}
     </div>
   );
