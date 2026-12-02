@@ -48,6 +48,22 @@ function SpotifyMark({ className }: { className?: string }) {
   );
 }
 
+function SpotifyRibbonMark({ className }: { className?: string }) {
+  const maskId = `spotify-cutouts-${useId().replace(/:/g, "")}`;
+  return (
+    <svg className={className} viewBox="0 0 40 40" aria-hidden="true">
+      <defs>
+        <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40">
+          <rect width="40" height="40" fill="#000" />
+          <circle cx="20" cy="20" r="19" fill="#fff" />
+          <path d="M10.4 15.1c6.6-2 14.3-1.3 20.1 2.1M12.1 20c5.4-1.6 11.6-1 16.4 1.8m-14.7 2.9c4.2-1.2 8.8-.6 12.5 1.5" stroke="#000" strokeWidth="2" strokeLinecap="round" />
+        </mask>
+      </defs>
+      <circle cx="20" cy="20" r="19" fill="#0D0E12" mask={`url(#${maskId})`} />
+    </svg>
+  );
+}
+
 function SoundwaveMark({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 40 40" fill="none" aria-hidden="true">
@@ -63,13 +79,14 @@ function DefaultPortrait() {
     <svg className="default-portrait" viewBox="0 0 300 300" role="img" aria-label="Upload an artist photo to personalize your card">
       <defs>
         <linearGradient id={gradientId} x1="150" y1="0" x2="150" y2="300" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#292A32" />
-          <stop offset="1" stopColor="#1C1C22" />
+          <stop stopColor="#627C82" />
+          <stop offset="1" stopColor="#26373E" />
         </linearGradient>
       </defs>
       <rect width="300" height="300" fill={`url(#${gradientId})`} />
-      <circle cx="150" cy="112" r="46" fill="#777985" />
-      <path d="M60 282c7-62 41-96 90-96s83 34 90 96H60Z" fill="#777985" />
+      <path d="M0 228h300" stroke="#C7D4D4" strokeOpacity=".36" strokeWidth="5" />
+      <circle cx="150" cy="112" r="46" fill="#93A7A7" />
+      <path d="M60 282c7-62 41-96 90-96s83 34 90 96H60Z" fill="#748B8F" />
     </svg>
   );
 }
@@ -230,7 +247,6 @@ function CardPreview({
   onPhotoPointerUp: (event: PointerEvent<HTMLDivElement>) => void;
   onPhotoPointerLeave: (event: PointerEvent<HTMLDivElement>) => void;
 }) {
-  const instanceId = useId().replace(/:/g, "");
   const characterCount = Math.max(artistName.trim().length, 1);
   const nameFontSize = characterCount <= 6 ? 122 : characterCount <= 10 ? 96 : characterCount <= 15 ? 74 : 58;
   const photoStyle = {
@@ -241,7 +257,6 @@ function CardPreview({
     "--portrait-gray": `${photoTransform.grayscale}%`,
   } as CSSProperties;
   const cardStyle = { "--glitter": glitterIntensity / 100 } as CSSProperties;
-  const ribbonGradientId = `ribbon-gradient-${instanceId}-${theme}`;
   const displayedFooterText = footerText || (showSpotifyBranding ? "SPOTIFY.COM/WRAPPED" : "WRAP.THEJOHNCALEB.COM");
 
   return (
@@ -250,31 +265,17 @@ function CardPreview({
       <div className="story-topline">{topTitle || "TITLE"}</div>
       <article className={`collector-card ${theme} ${tilted ? "" : "is-straight"}`} style={cardStyle}>
         <GlitterDust />
-        <svg className="ribbon" viewBox="0 0 890 1295" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            {theme === "aurora" ? (
-              <linearGradient id={ribbonGradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#D9F3F4" />
-                <stop offset="52%" stopColor="#9EA6F0" />
-                <stop offset="100%" stopColor="#D7EBB8" />
-              </linearGradient>
-            ) : (
-              <linearGradient id={ribbonGradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#F7CE68" />
-                <stop offset="52%" stopColor="#92C5F2" />
-                <stop offset="100%" stopColor="#7FD858" />
-              </linearGradient>
-            )}
-          </defs>
-          <path d="M742 0H890V1295H772V585C772 554 742 548 742 515V0Z" fill={`url(#${ribbonGradientId})`} />
-        </svg>
+        <div className="sidebar-seam" />
         <div className="portrait-frame" style={photoStyle} onPointerDown={onPhotoPointerDown} onPointerMove={onPhotoPointerMove} onPointerUp={onPhotoPointerUp} onPointerLeave={onPhotoPointerLeave}>
           {photoUrl ? <img src={photoUrl} alt="Uploaded artist photo" draggable={false} /> : <DefaultPortrait />}
         </div>
         <div className="ribbon-content">
           <div className="ribbon-brand">
-            {showSpotifyBranding ? <SpotifyMark className="ribbon-spotify-mark" /> : <SoundwaveMark className="ribbon-spotify-mark" />}
-            <span className="ribbon-brand-text">2026WRAPPED</span>
+            {showSpotifyBranding ? <SpotifyRibbonMark className="ribbon-spotify-mark" /> : <SoundwaveMark className="ribbon-spotify-mark" />}
+          </div>
+          <div className="ribbon-brand-text">
+            <span className="ribbon-year">2026</span>
+            <span className="ribbon-wrapped">WRAPPED</span>
           </div>
           <div className="ribbon-rank">{rankLabel || "1ST TOP ARTIST"}</div>
           <div className="ribbon-divider" />
@@ -285,11 +286,11 @@ function CardPreview({
         <div className="stats-row">
           <div>
             <div className="stat-label">TOP FAN %</div>
-            <div className="stat-value">{topFanPercent || "0.1%"}</div>
+            <div className="stat-value">{topFanPercent || "0.001%"}</div>
           </div>
           <div>
             <div className="stat-label">GLOBAL FAN #</div>
-            <div className="stat-value">{globalFanNumber || "1,000"}</div>
+            <div className="stat-value">{globalFanNumber || "2"}</div>
             {isTied && <span className="tied-badge">TIED</span>}
           </div>
         </div>
@@ -310,12 +311,12 @@ export default function Home() {
   const dragStart = useRef<{ x: number; y: number; photoX: number; photoY: number } | null>(null);
   const objectUrl = useRef<string | null>(null);
   const [scale, setScale] = useState(0.34);
-  const [theme, setTheme] = useState<Theme>("obsidian");
+  const [theme, setTheme] = useState<Theme>("aurora");
   const [photo, setPhoto] = useState<PhotoState>({ src: null, name: null });
   const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [name, setName] = useState("NAME");
-  const [topFan, setTopFan] = useState("0.1%");
-  const [globalRank, setGlobalRank] = useState("1,000");
+  const [name, setName] = useState("Cruel Santino");
+  const [topFan, setTopFan] = useState("0.001%");
+  const [globalRank, setGlobalRank] = useState("2");
   const [tied, setTied] = useState(false);
   const [branded, setBranded] = useState(true);
   const [heading, setHeading] = useState("My Top Artist");
@@ -323,7 +324,7 @@ export default function Home() {
   const [serial, setSerial] = useState("001");
   const [footerUrl, setFooterUrl] = useState("");
   const [tilt, setTilt] = useState(true);
-  const [glitterIntensity, setGlitterIntensity] = useState(75);
+  const [glitterIntensity, setGlitterIntensity] = useState(48);
   const [isDragging, setIsDragging] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -523,6 +524,10 @@ export default function Home() {
       <header className="topbar">
         <span className="brand-word chroma-display">iWrap</span>
       </header>
+
+      <div className="page-title-wrap">
+        <h1 className="page-title">Make anyone your <span>#1</span> Top Artist this Wrapped season</h1>
+      </div>
 
       <main className="main-layout">
         <div className="editor-column">

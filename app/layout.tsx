@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "iWrap — 2026 Wrapped",
-  description: "Build a shareable 2026 Wrapped artist card.",
+  title: "iWrap — Make anyone your #1 Top Artist",
+  description: "Make anyone your #1 Top Artist this Wrapped season. Create and share a custom 2026 Wrapped story card.",
   metadataBase: new URL("https://wrap.thejohncaleb.com"),
   openGraph: {
-    title: "iWrap — 2026 Wrapped",
-    description: "Build a shareable 2026 Wrapped artist card.",
+    title: "iWrap — Make anyone your #1 Top Artist",
+    description: "Make anyone your #1 Top Artist this Wrapped season. Create and share a custom 2026 Wrapped story card.",
     url: "https://wrap.thejohncaleb.com",
     siteName: "iWrap",
     type: "website",
