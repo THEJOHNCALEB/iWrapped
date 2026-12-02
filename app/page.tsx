@@ -24,12 +24,6 @@ type PhotoState = {
   name: string | null;
 };
 
-const stars = Array.from({ length: 46 }, (_, index) => ({
-  left: `${(index * 47 + 13) % 100}%`,
-  top: `${(index * 71 + 19) % 100}%`,
-  delay: `${(index % 9) * -0.65}s`,
-}));
-
 const glitter = Array.from({ length: 76 }, (_, index) => {
   const x = 4 + ((index * 37 + 17) % 54);
   const y = 8 + ((index * 61 + 23) % 87);
@@ -496,15 +490,12 @@ export default function Home() {
 
   return (
     <div className="studio-shell">
-      <div className="ambient-stars" aria-hidden="true">
-        {stars.map((star, index) => <i key={index} style={{ left: star.left, top: star.top, animationDelay: star.delay }} />)}
-      </div>
       <header className="topbar">
         <div className="brand-lockup">
           <span className="brand-glyph"><Sparkles size={16} strokeWidth={1.7} /></span>
           <span className="brand-word">iWrapped</span>
         </div>
-        <div className="topbar-credit">Built by John Caleb <span aria-hidden="true">·</span> <a href="https://wrap.thejohncaleb.com">wrap.thejohncaleb.com</a></div>
+        <span className="edition-mark">YOUR YEAR, IN FULL COLOR</span>
       </header>
 
       <main className="main-layout">
@@ -661,7 +652,13 @@ export default function Home() {
           </div>
           <div className="privacy-note"><LockKeyhole size={11} /> Your photo stays on this device</div>
         </section>
-        <p className="mobile-credit">Built by John Caleb · <a href="https://wrap.thejohncaleb.com">wrap.thejohncaleb.com</a></p>
+        <footer className="site-credits">
+          <div className="credit-brand">
+            <span className="credit-stamp" aria-hidden="true">iW</span>
+            <span>Made by <a href="https://wrap.thejohncaleb.com" target="_blank" rel="noreferrer">John Caleb</a> <span aria-hidden="true">·</span> <a href="https://wrap.thejohncaleb.com" target="_blank" rel="noreferrer">wrap.thejohncaleb.com</a></span>
+          </div>
+          <span className="inspiration-credit">Color direction inspired by <a href="https://github.com/arewageek/git-recap" target="_blank" rel="noreferrer">Chroma · Git Recap</a></span>
+        </footer>
       </main>
       {toast && <div className="toast" role="status">{toast.includes("could not") ? <CircleAlert size={14} /> : <Check size={14} />}{toast}</div>}
     </div>
