@@ -14,7 +14,7 @@ import {
   Upload,
   UserRound,
 } from "lucide-react";
-import { toBlob, toPng } from "html-to-image";
+import html2canvas from "html2canvas";
 import { ChangeEvent, CSSProperties, DragEvent, PointerEvent, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 type Theme = "aurora" | "obsidian";
@@ -499,27 +499,27 @@ export default function Home() {
         }
       }),
     );
-    const options = {
-      // Keep the embedded photo data URL intact for the export renderer.
-      cacheBust: false,
-      pixelRatio: 1,
-      width: 1080,
-      height: 1920,
+    const canvas = await html2canvas(exportStoryRef.current, {
+      allowTaint: false,
       backgroundColor: "#0C0C10",
-      skipAutoScale: true,
-    };
-    let blob: Blob | null = null;
-    try {
-      blob = await toBlob(exportStoryRef.current, options);
-    } catch (error) {
-      console.warn("PNG Blob export failed; retrying through a PNG data URL.", error);
-    }
-    if (!blob || blob.size === 0) {
-      const dataUrl = await toPng(exportStoryRef.current, options);
-      const response = await fetch(dataUrl);
-      if (!response.ok) throw new Error(`Could not read the rendered PNG (${response.status}).`);
-      blob = await response.blob();
-    }
+      height: 1920,
+      logging: false,
+      onclone: (clonedDocument) => {
+        const exportMirror = clonedDocument.querySelector<HTMLElement>(".export-mirror");
+        if (!exportMirror) throw new Error("The cloned story export is not ready.");
+        exportMirror.style.position = "fixed";
+        exportMirror.style.left = "0";
+        exportMirror.style.top = "0";
+        exportMirror.style.opacity = "1";
+        exportMirror.style.visibility = "visible";
+      },
+      scale: 1,
+      useCORS: true,
+      width: 1080,
+      x: 0,
+      y: 0,
+    });
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
     if (!blob || blob.size === 0) throw new Error("The story image could not be rendered.");
     return blob;
   }, []);
