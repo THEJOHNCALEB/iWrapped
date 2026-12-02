@@ -392,8 +392,11 @@ export default function Home() {
           canvas.height = Math.max(1, Math.round(probe.naturalHeight * scale));
           const context = canvas.getContext("2d");
           if (!context) throw new Error("Canvas rendering is unavailable.");
+          context.fillStyle = "#1c1c22";
+          context.fillRect(0, 0, canvas.width, canvas.height);
           context.drawImage(probe, 0, 0, canvas.width, canvas.height);
-          const exportSrc = canvas.toDataURL(imageFile.type === "image/jpeg" ? "image/jpeg" : "image/png", 0.94);
+          const exportSrc = canvas.toDataURL("image/jpeg", 0.9);
+          if (!exportSrc.startsWith("data:image/jpeg")) throw new Error("The photo could not be encoded for export.");
           if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
           objectUrl.current = source;
           setPhoto({ src: source, exportSrc, name: file.name });
