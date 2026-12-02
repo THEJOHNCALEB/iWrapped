@@ -4,7 +4,6 @@ import {
   Check,
   CircleAlert,
   Download,
-  AudioLines,
   ImagePlus,
   LockKeyhole,
   Palette,
@@ -15,13 +14,21 @@ import {
   UserRound,
 } from "lucide-react";
 import { toPng } from "html-to-image";
-import { ChangeEvent, CSSProperties, DragEvent, PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChangeEvent, CSSProperties, DragEvent, PointerEvent, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 type Theme = "aurora" | "obsidian";
 type EditorTab = "photo" | "details" | "style";
 type PhotoState = {
   src: string | null;
   name: string | null;
+};
+
+type PhotoTransform = {
+  zoom: number;
+  x: number;
+  y: number;
+  rotation: number;
+  grayscale: number;
 };
 
 const stars = Array.from({ length: 28 }, (_, index) => ({
@@ -49,16 +56,26 @@ function SpotifyMark({ className }: { className?: string }) {
   );
 }
 
+function SoundwaveMark({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="19" fill="currentColor" />
+      <path d="M11 17v6m4-10v14m5-18v22m5-18v14m4-10v6" stroke="#171823" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function DefaultPortrait() {
+  const gradientId = `portrait-bg-${useId().replace(/:/g, "")}`;
   return (
     <svg className="default-portrait" viewBox="0 0 300 300" role="img" aria-label="Upload an artist photo to personalize your card">
       <defs>
-        <linearGradient id="portraitBg" x1="150" y1="0" x2="150" y2="300" gradientUnits="userSpaceOnUse">
+        <linearGradient id={gradientId} x1="150" y1="0" x2="150" y2="300" gradientUnits="userSpaceOnUse">
           <stop stopColor="#292A32" />
           <stop offset="1" stopColor="#1C1C22" />
         </linearGradient>
       </defs>
-      <rect width="300" height="300" fill="url(#portraitBg)" />
+      <rect width="300" height="300" fill={`url(#${gradientId})`} />
       <circle cx="150" cy="112" r="46" fill="#777985" />
       <path d="M60 282c7-62 41-96 90-96s83 34 90 96H60Z" fill="#777985" />
     </svg>
@@ -66,10 +83,11 @@ function DefaultPortrait() {
 }
 
 function GlitterDust() {
+  const gradientId = `dust-fade-${useId().replace(/:/g, "")}`;
   return (
     <svg className="glitter-layer" viewBox="0 0 890 1295" preserveAspectRatio="none" aria-hidden="true">
       <defs>
-        <linearGradient id="dustFade" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
           <stop stopColor="#fff" stopOpacity=".95" />
           <stop offset="1" stopColor="#fff" stopOpacity=".12" />
         </linearGradient>
@@ -79,7 +97,7 @@ function GlitterDust() {
         const py = (y / 100) * 1295;
         return (
           <g key={index} opacity={opacity}>
-            <circle cx={px} cy={py} r={radius} fill="url(#dustFade)" />
+            <circle cx={px} cy={py} r={radius} fill={`url(#${gradientId})`} />
             {index % 9 === 0 && (
               <path d={`M${px - 4} ${py}h8M${px} ${py - 4}v8`} stroke="#fff" strokeWidth=".9" strokeLinecap="round" opacity=".8" />
             )}
@@ -186,67 +204,63 @@ function Toggle({
 function CardPreview({
   storyRef,
   theme,
-  photo,
-  name,
-  topFan,
-  globalRank,
-  tied,
-  branded,
-  heading,
-  ribbonRank,
-  serial,
-  footerUrl,
-  tilt,
+  photoUrl,
+  photoTransform,
+  artistName,
+  topTitle,
+  topFanPercent,
+  globalFanNumber,
+  isTied,
+  showSpotifyBranding,
+  rankLabel,
+  serialNumber,
+  footerText,
+  tilted,
   glitterIntensity,
-  zoom,
-  position,
-  rotation,
-  grayscale,
   onPhotoPointerDown,
   onPhotoPointerMove,
   onPhotoPointerUp,
   onPhotoPointerLeave,
-  nameFontSize,
 }: {
   storyRef: React.RefObject<HTMLDivElement | null>;
   theme: Theme;
-  photo: PhotoState;
-  name: string;
-  topFan: string;
-  globalRank: string;
-  tied: boolean;
-  branded: boolean;
-  heading: string;
-  ribbonRank: string;
-  serial: string;
-  footerUrl: string;
-  tilt: boolean;
+  photoUrl: string | null;
+  photoTransform: PhotoTransform;
+  artistName: string;
+  topTitle: string;
+  topFanPercent: string;
+  globalFanNumber: string;
+  isTied: boolean;
+  showSpotifyBranding: boolean;
+  rankLabel: string;
+  serialNumber: string;
+  footerText: string;
+  tilted: boolean;
   glitterIntensity: number;
-  zoom: number;
-  position: { x: number; y: number };
-  rotation: number;
-  grayscale: number;
   onPhotoPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
   onPhotoPointerMove: (event: PointerEvent<HTMLDivElement>) => void;
   onPhotoPointerUp: (event: PointerEvent<HTMLDivElement>) => void;
   onPhotoPointerLeave: (event: PointerEvent<HTMLDivElement>) => void;
-  nameFontSize: number;
 }) {
+  const instanceId = useId().replace(/:/g, "");
+  const characterCount = Math.max(artistName.trim().length, 1);
+  const nameFontSize = characterCount <= 6 ? 122 : characterCount <= 10 ? 96 : characterCount <= 15 ? 74 : 58;
   const photoStyle = {
-    "--portrait-x": `${position.x}%`,
-    "--portrait-y": `${position.y}%`,
-    "--portrait-zoom": zoom,
-    "--portrait-rotation": `${rotation}deg`,
-    "--portrait-gray": `${grayscale}%`,
+    "--portrait-x": `${photoTransform.x}%`,
+    "--portrait-y": `${photoTransform.y}%`,
+    "--portrait-zoom": photoTransform.zoom,
+    "--portrait-rotation": `${photoTransform.rotation}deg`,
+    "--portrait-gray": `${photoTransform.grayscale}%`,
   } as CSSProperties;
   const cardStyle = { "--glitter": glitterIntensity / 100 } as CSSProperties;
-  const ribbonGradientId = `ribbon-gradient-${theme}`;
+  const ribbonGradientId = `ribbon-gradient-${instanceId}-${theme}`;
+  const displayedFooterText = footerText || (showSpotifyBranding ? "SPOTIFY.COM/WRAPPED" : "WRAP.THEJOHNCALEB.COM");
 
   return (
     <div className="story-canvas" ref={storyRef}>
       <div className="story-grain" />
-      <div className="story-topline">{heading || "My Top Artist"}</div>
-      <article className={`collector-card ${theme} ${tilt ? "" : "is-straight"}`} style={cardStyle}>
+      <div className="story-topline">{topTitle || "TITLE"}</div>
+      <article className={`collector-card ${theme} ${tilted ? "" : "is-straight"}`} style={cardStyle}>
         <GlitterDust />
         <svg className="ribbon" viewBox="0 0 890 1295" preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -267,34 +281,34 @@ function CardPreview({
           <path d="M742 0H890V1295H772V585C772 554 742 548 742 515V0Z" fill={`url(#${ribbonGradientId})`} />
         </svg>
         <div className="portrait-frame" style={photoStyle} onPointerDown={onPhotoPointerDown} onPointerMove={onPhotoPointerMove} onPointerUp={onPhotoPointerUp} onPointerLeave={onPhotoPointerLeave}>
-          {photo.src ? <img src={photo.src} alt={photo.name ? `Portrait: ${photo.name}` : "Uploaded portrait"} draggable={false} /> : <DefaultPortrait />}
+          {photoUrl ? <img src={photoUrl} alt="Uploaded artist photo" draggable={false} /> : <DefaultPortrait />}
         </div>
         <div className="ribbon-content">
           <div className="ribbon-brand">
-            {branded ? <SpotifyMark className="ribbon-spotify-mark" /> : <AudioLines className="ribbon-spotify-mark" strokeWidth={2.2} />}
+            {showSpotifyBranding ? <SpotifyMark className="ribbon-spotify-mark" /> : <SoundwaveMark className="ribbon-spotify-mark" />}
             <span className="ribbon-brand-text">2026WRAPPED</span>
           </div>
-          <div className="ribbon-rank">{ribbonRank || "1ST TOP ARTIST"}</div>
+          <div className="ribbon-rank">{rankLabel || "1ST TOP ARTIST"}</div>
           <div className="ribbon-divider" />
-          <div className="ribbon-serial">{serial || "001"}</div>
+          <div className="ribbon-serial">{serialNumber || "001"}</div>
         </div>
-        <div className="card-name" style={{ "--name-size": `${nameFontSize}px` } as CSSProperties}>{name || "NAME"}</div>
+        <div className="card-name" style={{ "--name-size": `${nameFontSize}px` } as CSSProperties}>{artistName || "NAME"}</div>
         <div className="card-rule" />
         <div className="stats-row">
           <div>
             <div className="stat-label">TOP FAN %</div>
-            <div className="stat-value">{topFan || "0.1%"}</div>
+            <div className="stat-value">{topFanPercent || "0.1%"}</div>
           </div>
           <div>
             <div className="stat-label">GLOBAL FAN #</div>
-            <div className="stat-value">{globalRank || "1,000"}</div>
-            {tied && <span className="tied-badge">TIED</span>}
+            <div className="stat-value">{globalFanNumber || "1,000"}</div>
+            {isTied && <span className="tied-badge">TIED</span>}
           </div>
         </div>
       </article>
       <footer className="story-footer">
-        {branded ? <SpotifyMark className="footer-mark" /> : <AudioLines className="footer-mark" strokeWidth={1.7} />}
-        <span className="footer-url">{footerUrl || (branded ? "SPOTIFY.COM/WRAPPED" : "WRAP.THEJOHNCALEB.COM")}</span>
+        {showSpotifyBranding ? <SpotifyMark className="footer-mark" /> : <SoundwaveMark className="footer-mark" />}
+        <span className="footer-url">{displayedFooterText}</span>
       </footer>
     </div>
   );
@@ -302,6 +316,7 @@ function CardPreview({
 
 export default function Home() {
   const storyRef = useRef<HTMLDivElement>(null);
+  const exportStoryRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragStart = useRef<{ x: number; y: number; photoX: number; photoY: number } | null>(null);
@@ -330,21 +345,15 @@ export default function Home() {
   const [photoError, setPhotoError] = useState("");
   const [toast, setToast] = useState("");
 
-  const nameFontSize = useMemo(() => {
-    const characters = Math.max(name.trim().length, 1);
-    if (characters <= 6) return 122;
-    if (characters <= 10) return 96;
-    if (characters <= 15) return 74;
-    return 58;
-  }, [name]);
-
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
-    const updateScale = () => {
-      setScale(Math.min(frame.clientWidth / 1080, frame.clientHeight / 1920));
+    const updateScale = (width = frame.clientWidth, height = frame.clientHeight) => {
+      setScale(Math.min(width / 1080, height / 1920));
     };
-    const resize = new ResizeObserver(updateScale);
+    const resize = new ResizeObserver(([entry]) => {
+      updateScale(entry.contentRect.width, entry.contentRect.height);
+    });
     updateScale();
     resize.observe(frame);
     return () => resize.disconnect();
@@ -443,10 +452,39 @@ export default function Home() {
     dragStart.current = null;
   };
 
+  const cardProps = {
+    topTitle: heading,
+    artistName: name,
+    topFanPercent: topFan,
+    globalFanNumber: globalRank,
+    isTied: tied,
+    rankLabel: ribbonRank,
+    serialNumber: serial,
+    footerText: footerUrl,
+    showSpotifyBranding: branded,
+    theme,
+    tilted: tilt,
+    glitterIntensity,
+    photoUrl: photo.src,
+    photoTransform: {
+      zoom,
+      x: position.x,
+      y: position.y,
+      rotation,
+      grayscale,
+    },
+  };
+  const photoPointerProps = {
+    onPhotoPointerDown: pointerDown,
+    onPhotoPointerMove: pointerMove,
+    onPhotoPointerUp: pointerUp,
+    onPhotoPointerLeave: pointerLeave,
+  };
+
   const makePng = useCallback(async () => {
-    if (!storyRef.current) throw new Error("The story preview is not ready.");
+    if (!exportStoryRef.current) throw new Error("The story export is not ready.");
     if ("fonts" in document) await document.fonts.ready;
-    return toPng(storyRef.current, {
+    return toPng(exportStoryRef.current, {
       cacheBust: true,
       pixelRatio: 1,
       width: 1080,
@@ -508,6 +546,24 @@ export default function Home() {
       </header>
 
       <main className="main-layout">
+        <section className="preview-column" aria-label="Live story preview">
+          <div className="preview-heading">
+            <div>
+              <h1>Your 2026 story</h1>
+              <p>Make it yours, then share it with the world.</p>
+            </div>
+            <span className="live-indicator">Live preview</span>
+          </div>
+          <div className="preview-frame" ref={frameRef}>
+            <div
+              className="preview-scale-shell"
+              style={{ transform: `translate(-50%, -50%) scale(${scale})` }}
+            >
+              <CardPreview storyRef={storyRef} {...cardProps} {...photoPointerProps} />
+            </div>
+          </div>
+        </section>
+
         <section className="editor-panel" aria-label="Customize your story">
           <div className="editor-header">
             <div className="editor-heading-row">
@@ -623,60 +679,17 @@ export default function Home() {
           <div className="privacy-note"><LockKeyhole size={11} /> Your photo stays on this device</div>
         </section>
 
-        <section className="preview-column" aria-label="Live story preview">
-          <div className="preview-heading">
-            <div>
-              <h1>Your 2026 story</h1>
-              <p>Make it yours, then share it with the world.</p>
-            </div>
-            <span className="live-indicator">Live preview</span>
-          </div>
-          <div className="preview-frame" ref={frameRef}>
-            <div
-              className="preview-scale-shell"
-              style={{ transform: `translate(-50%, -50%) scale(${scale})` }}
-            >
-              <CardPreview
-                storyRef={storyRef}
-                theme={theme}
-                photo={photo}
-                name={name}
-                topFan={topFan}
-                globalRank={globalRank}
-                tied={tied}
-                branded={branded}
-                heading={heading}
-                ribbonRank={ribbonRank}
-                serial={serial}
-                footerUrl={footerUrl}
-                tilt={tilt}
-                glitterIntensity={glitterIntensity}
-                zoom={zoom}
-                position={position}
-                rotation={rotation}
-                grayscale={grayscale}
-                onPhotoPointerDown={pointerDown}
-                onPhotoPointerMove={pointerMove}
-                onPhotoPointerUp={pointerUp}
-                onPhotoPointerLeave={pointerLeave}
-                nameFontSize={nameFontSize}
-              />
-            </div>
-          </div>
-        </section>
-        <footer className="site-credits">
-          <div className="credit-brand">
-            <span className="credit-stamp" aria-hidden="true">iW</span>
-            <span>Made by <a href="https://wrap.thejohncaleb.com" target="_blank" rel="noreferrer">John Caleb</a> <span aria-hidden="true">·</span> <a href="https://wrap.thejohncaleb.com" target="_blank" rel="noreferrer">wrap.thejohncaleb.com</a></span>
-          </div>
-          <span className="inspiration-credit">Color direction inspired by <a href="https://github.com/arewageek/git-recap" target="_blank" rel="noreferrer">Chroma · Git Recap</a></span>
-        </footer>
       </main>
       <footer className="site-credit">
-        <span>Made by <a href="https://github.com/THEJOHNCALEB" target="_blank" rel="noreferrer">John Caleb</a></span>
+        <span>Made by <a href="https://wrap.thejohncaleb.com" target="_blank" rel="noreferrer">John Caleb</a></span>
         <span aria-hidden="true">·</span>
-        <span>Inspired by <a href="https://github.com/arewageek/git-recap" target="_blank" rel="noreferrer">Ayo’s Git Recap</a></span>
+        <span><a href="https://wrap.thejohncaleb.com" target="_blank" rel="noreferrer">wrap.thejohncaleb.com</a></span>
+        <span aria-hidden="true">·</span>
+        <span>Palette inspired by <a href="https://github.com/arewageek/git-recap" target="_blank" rel="noreferrer">Chroma from Git Recap</a></span>
       </footer>
+      <div className="export-mirror" aria-hidden="true">
+        <CardPreview storyRef={exportStoryRef} {...cardProps} {...photoPointerProps} />
+      </div>
       {toast && <div className="toast" role="status">{toast.includes("could not") ? <CircleAlert size={14} /> : <Check size={14} />}{toast}</div>}
     </div>
   );
