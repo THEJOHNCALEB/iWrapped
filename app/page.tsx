@@ -12,7 +12,7 @@ import {
   Upload,
   UserRound,
 } from "lucide-react";
-import { toPng } from "html-to-image";
+import { toBlob } from "html-to-image";
 import { ChangeEvent, CSSProperties, DragEvent, PointerEvent, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 type Theme = "aurora" | "obsidian";
@@ -257,7 +257,7 @@ function CardPreview({
     "--portrait-gray": `${photoTransform.grayscale}%`,
   } as CSSProperties;
   const cardStyle = { "--glitter": glitterIntensity / 100 } as CSSProperties;
-  const displayedFooterText = footerText || (showSpotifyBranding ? "SPOTIFY.COM/WRAPPED" : "WRAP.THEJOHNCALEB.COM");
+  const displayedFooterText = footerText || (showSpotifyBranding ? "SPOTIFY.COM/WRAPPED" : "IWRAP.THEJOHNCALEB.COM");
 
   return (
     <div className="story-canvas" ref={storyRef}>
@@ -467,7 +467,7 @@ export default function Home() {
   const makePng = useCallback(async () => {
     if (!exportStoryRef.current) throw new Error("The story export is not ready.");
     if ("fonts" in document) await document.fonts.ready;
-    return toPng(exportStoryRef.current, {
+    const blob = await toBlob(exportStoryRef.current, {
       cacheBust: true,
       pixelRatio: 1,
       width: 1080,
@@ -475,16 +475,26 @@ export default function Home() {
       backgroundColor: "#0C0C10",
       skipAutoScale: true,
     });
+    if (!blob) throw new Error("The story image could not be rendered.");
+    return blob;
   }, []);
+
+  const downloadBlob = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.download = filename;
+    link.href = url;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
 
   const downloadPng = async () => {
     setIsExporting(true);
     try {
-      const dataUrl = await makePng();
-      const link = document.createElement("a");
-      link.download = "2026-wrapped-card.png";
-      link.href = dataUrl;
-      link.click();
+      const blob = await makePng();
+      downloadBlob(blob, "2026-wrapped-card.png");
       setToast("Your story is ready to save.");
     } catch (error) {
       console.error("Could not export the story image.", error);
@@ -496,23 +506,25 @@ export default function Home() {
 
   const sharePng = async () => {
     setIsExporting(true);
+    let blob: Blob | null = null;
     try {
-      const dataUrl = await makePng();
-      const response = await fetch(dataUrl);
-      const file = new File([await response.blob()], "2026-wrapped-card.png", { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] }) && navigator.share) {
+      blob = await makePng();
+      const file = new File([blob], "2026-wrapped-card.png", { type: "image/png" });
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
         await navigator.share({ files: [file], title: "My iWrap story" });
       } else {
-        const link = document.createElement("a");
-        link.download = file.name;
-        link.href = dataUrl;
-        link.click();
+        downloadBlob(file, file.name);
         setToast("Image sharing is not available here, so your PNG was downloaded.");
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       console.error("Could not share the story image.", error);
-      setToast("The story could not be shared. Try downloading the PNG instead.");
+      if (blob) {
+        downloadBlob(blob, "2026-wrapped-card.png");
+        setToast("The share sheet could not open, so your PNG was downloaded.");
+      } else {
+        setToast("The story could not be shared or downloaded. Please try again.");
+      }
     } finally {
       setIsExporting(false);
     }
@@ -585,14 +597,14 @@ export default function Home() {
                 <h3 className="section-title"><Sparkles size={14} /> Brand</h3>
                 <Toggle label="Spotify branding" checked={branded} onChange={() => setBranded((current) => {
                   const next = !current;
-                  if (!footerUrl || footerUrl === "SPOTIFY.COM/WRAPPED" || footerUrl === "WRAP.THEJOHNCALEB.COM") setFooterUrl(next ? "SPOTIFY.COM/WRAPPED" : "WRAP.THEJOHNCALEB.COM");
+                  if (!footerUrl || footerUrl === "SPOTIFY.COM/WRAPPED" || footerUrl === "IWRAP.THEJOHNCALEB.COM") setFooterUrl(next ? "SPOTIFY.COM/WRAPPED" : "IWRAP.THEJOHNCALEB.COM");
                   return next;
                 })} />
                 <div className="inline-fields field">
                   <TextField label="Story heading" value={heading} onChange={setHeading} placeholder="My Top Artist" maxLength={32} />
                   <TextField label="Ribbon rank" value={ribbonRank} onChange={setRibbonRank} placeholder="1ST TOP ARTIST" maxLength={24} />
                   <TextField label="Serial number" value={serial} onChange={setSerial} placeholder="001" maxLength={12} />
-                  <TextField label="Footer URL" value={footerUrl || (branded ? "SPOTIFY.COM/WRAPPED" : "WRAP.THEJOHNCALEB.COM")} onChange={setFooterUrl} placeholder="YOUR URL" maxLength={34} />
+                  <TextField label="Footer URL" value={footerUrl || (branded ? "SPOTIFY.COM/WRAPPED" : "IWRAP.THEJOHNCALEB.COM")} onChange={setFooterUrl} placeholder="YOUR URL" maxLength={34} />
                 </div>
               </div>
             </div>
@@ -619,9 +631,9 @@ export default function Home() {
         </section>
       </main>
       <footer className="site-credit">
-        <span><a href="https://wrap.thejohncaleb.com" target="_blank" rel="noreferrer">John Caleb</a></span>
+        <span><a href="https://thejohncaleb.com" target="_blank" rel="noreferrer">John Caleb</a></span>
         <span aria-hidden="true">·</span>
-        <span><a href="https://wrap.thejohncaleb.com" target="_blank" rel="noreferrer">wrap.thejohncaleb.com</a></span>
+        <span><a href="https://iwrap.thejohncaleb.com" target="_blank" rel="noreferrer">iwrap.thejohncaleb.com</a></span>
         <span aria-hidden="true">·</span>
         <span><a href="https://github.com/arewageek/git-recap" target="_blank" rel="noreferrer">Git Recap Chroma</a> palette</span>
       </footer>
